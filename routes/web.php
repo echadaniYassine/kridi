@@ -24,4 +24,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('customers.transactions', \App\Http\Controllers\TransactionController::class)
         ->shallow()
         ->except(['index', 'show']);
+    Route::get('customers/{customer}/statement', [\App\Http\Controllers\StatementController::class, 'show'])
+        ->name('customers.statement');
+    Route::get('customers/{customer}/statement/pdf', [\App\Http\Controllers\StatementController::class, 'pdf'])
+        ->name('customers.statement.pdf');
 });

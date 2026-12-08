@@ -47,6 +47,12 @@
         </a>
     </div>
 
+    <a href="{{ route('customers.statement', $customer) }}"
+        class="flex h-12 items-center justify-center gap-2 rounded-2xl border border-line font-bold transition-colors hover:border-accent">
+        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+        {{ __('Relevé de compte') }}
+    </a>
+
     {{-- WhatsApp reminder: opens WhatsApp with the message ready, the owner presses Send --}}
     @if ($reminders['main'])
         <div class="flex gap-2">

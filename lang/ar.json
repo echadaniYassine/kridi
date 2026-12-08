@@ -94,5 +94,11 @@
     "Activité récente": "آخر العمليات",
     "Rappel WhatsApp": "تذكير واتساب",
     "Ajoutez un téléphone pour envoyer un rappel WhatsApp": "أضف رقم الهاتف لإرسال تذكير واتساب",
-    "Bonjour :name, c’est :shop. Petit rappel : votre crédit chez nous est de :amount DH. Merci !": "السلام عليكم :name، معك :shop. غير تذكير: الكريدي ديالك عندنا هو :amount درهم. شكرا بزاف!"
+    "Bonjour :name, c’est :shop. Petit rappel : votre crédit chez nous est de :amount DH. Merci !": "السلام عليكم :name، معك :shop. غير تذكير: الكريدي ديالك عندنا هو :amount درهم. شكرا بزاف!",
+    "Relevé de compte": "كشف الحساب",
+    "Imprimer": "طباعة",
+    "Télécharger le PDF": "تحميل PDF",
+    "Édité le :date": "بتاريخ :date",
+    "Opération": "العملية",
+    "Montants en dirhams (DH). Document généré par Kridi.": "المبالغ بالدرهم. وثيقة صادرة عن كريدي."
 }
