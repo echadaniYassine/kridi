@@ -1,0 +1,1 @@
+<x-error-page code="419" :title="__('Page expirée')" :message="__('La page est restée ouverte trop longtemps. Revenez en arrière et réessayez.')" />

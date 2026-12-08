@@ -1,0 +1,1 @@
+<x-error-page code="404" :title="__('Page introuvable')" :message="__('Cette page n’existe pas ou a été supprimée.')" />

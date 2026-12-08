@@ -12,6 +12,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ? $title.' · ' : '' }}{{ config('app.name') }}</title>
+    <meta name="theme-color" content="#0b0920">
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
     {{-- Set the saved theme before first paint, so there is no flash --}}
     <script>
@@ -22,6 +26,7 @@
                     || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
             } catch (e) {}
             document.documentElement.dataset.theme = theme;
+            document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#fff4e0' : '#0b0920';
         })();
     </script>
 

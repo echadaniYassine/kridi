@@ -6,6 +6,7 @@ document.addEventListener('click', (event) => {
     const root = document.documentElement;
     const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
     root.dataset.theme = next;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#fff4e0' : '#0b0920');
 
     try {
         localStorage.setItem('theme', next);

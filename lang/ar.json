@@ -107,5 +107,18 @@
     "Mot de passe actuel": "كلمة المرور الحالية",
     "Changer le mot de passe": "تغيير كلمة المرور",
     "Réglages enregistrés.": "تم حفظ الإعدادات.",
-    "Mot de passe modifié.": "تم تغيير كلمة المرور."
+    "Mot de passe modifié.": "تم تغيير كلمة المرور.",
+    "Retour à l’accueil": "الرجوع إلى الرئيسية",
+    "Accès refusé": "الدخول مرفوض",
+    "Cette page n’appartient pas à votre magasin.": "هذه الصفحة لا تخص محلك.",
+    "Page introuvable": "الصفحة غير موجودة",
+    "Cette page n’existe pas ou a été supprimée.": "هذه الصفحة غير موجودة أو تم حذفها.",
+    "Page expirée": "انتهت صلاحية الصفحة",
+    "La page est restée ouverte trop longtemps. Revenez en arrière et réessayez.": "بقيت الصفحة مفتوحة مدة طويلة. ارجع وحاول مرة أخرى.",
+    "Trop d’essais": "محاولات كثيرة",
+    "Attendez une minute avant de réessayer.": "انتظر دقيقة قبل المحاولة مرة أخرى.",
+    "Erreur du serveur": "خطأ في الخادم",
+    "Un problème est survenu de notre côté. Réessayez dans un instant.": "وقع مشكل من جهتنا. حاول بعد لحظة.",
+    "Maintenance": "صيانة",
+    "Kridi revient dans quelques minutes.": "كريدي سيعود بعد دقائق."
 }

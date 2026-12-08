@@ -1,0 +1,1 @@
+<x-error-page code="503" :title="__('Maintenance')" :message="__('Kridi revient dans quelques minutes.')" />

@@ -1,0 +1,1 @@
+<x-error-page code="500" :title="__('Erreur du serveur')" :message="__('Un problème est survenu de notre côté. Réessayez dans un instant.')" />

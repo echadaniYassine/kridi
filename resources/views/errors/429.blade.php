@@ -1,0 +1,1 @@
+<x-error-page code="429" :title="__('Trop d’essais')" :message="__('Attendez une minute avant de réessayer.')" />

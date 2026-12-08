@@ -1,0 +1,1 @@
+<x-error-page code="403" :title="__('Accès refusé')" :message="__('Cette page n’appartient pas à votre magasin.')" />
