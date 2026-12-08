@@ -1,0 +1,95 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+/* "dark:" utilities follow data-theme on the html tag, not the OS setting */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* Theme tokens: the only place colors are defined */
+:root,
+[data-theme='dark'] {
+    --paper: #0b0920;
+    --ink: #ecebff;
+    --surface: #15123a;
+    --muted: #a9a6d6;
+    --line: #2a2560;
+    --accent: #8f7bff;
+    --on-accent: #0b0920;
+    --debt: #ffb400;
+    --pay: #5eead4;
+    --chip: #1d1950;
+    color-scheme: dark;
+}
+
+[data-theme='light'] {
+    --paper: #fff4e0;
+    --ink: #2b1405;
+    --surface: #ffffff;
+    --muted: #7a5236;
+    --line: #f1dcc0;
+    --accent: #c2410c;
+    --on-accent: #ffffff;
+    --debt: #b45309;
+    --pay: #0f766e;
+    --chip: #fde9cc;
+    color-scheme: light;
+}
+
+/* Fonts: Latin by default, Cairo for Arabic (Bricolage and DM Sans have no Arabic letters) */
+:root {
+    --font-body: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+}
+
+:root:lang(ar) {
+    --font-body: 'Cairo', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: 'Cairo', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Map tokens to Tailwind classes: bg-paper, text-ink, border-line, font-display... */
+@theme inline {
+    --color-paper: var(--paper);
+    --color-ink: var(--ink);
+    --color-surface: var(--surface);
+    --color-muted: var(--muted);
+    --color-line: var(--line);
+    --color-accent: var(--accent);
+    --color-on-accent: var(--on-accent);
+    --color-debt: var(--debt);
+    --color-pay: var(--pay);
+    --color-chip: var(--chip);
+    --font-sans: var(--font-body);
+    --font-display: var(--font-heading);
+}
+
+@layer base {
+    body {
+        @apply bg-paper text-ink font-sans antialiased;
+    }
+
+    h1, h2, h3 {
+        @apply font-display font-extrabold;
+    }
+}
+
+/* Small reusable pieces from the portfolio, calmer for daily use */
+@utility wrap {
+    @apply mx-auto w-full max-w-md px-5;
+}
+
+@utility card {
+    @apply rounded-3xl border border-line bg-surface;
+}
+
+@utility eyebrow {
+    @apply text-xs font-medium tracking-wide text-muted;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
