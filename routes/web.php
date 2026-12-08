@@ -19,7 +19,7 @@ Route::post('/locale', function (Request $request) {
 })->name('locale');
 
 Route::middleware('auth')->group(function () {
-    Route::view('/dashboard', 'dashboard')->name('dashboard');
+    Route::get('/dashboard', \App\Http\Controllers\DashboardController::class)->name('dashboard');
     Route::resource('customers', \App\Http\Controllers\CustomerController::class);
     Route::resource('customers.transactions', \App\Http\Controllers\TransactionController::class)
         ->shallow()

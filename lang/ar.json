@@ -84,5 +84,12 @@
     "Opération supprimée.": "تم حذف العملية.",
     "type": "النوع",
     "montant": "المبلغ",
-    "date": "التاريخ"
+    "date": "التاريخ",
+    "Doit le plus": "الأكثر دينا",
+    "doit": "عليه",
+    "avance": "له",
+    "soldé": "مسدد",
+    ":count clients doivent": ":count زبون عليهم كريدي",
+    ":amount DH reçus aujourd’hui": "توصلت بـ :amount درهم اليوم",
+    "Activité récente": "آخر العمليات"
 }

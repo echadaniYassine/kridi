@@ -7,6 +7,7 @@ use App\Models\Concerns\BelongsToShop;
 use App\Support\Phone;
 use Database\Factories\CustomerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -22,6 +23,16 @@ class Customer extends Model
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class);
+    }
+
+    /** Adds a `balance` column (credits − payments) to each customer in the query. */
+    public function scopeWithBalance(Builder $query): void
+    {
+        $query->addSelect([
+            'balance' => Transaction::query()
+                ->selectRaw('COALESCE(SUM(CASE WHEN type = ? THEN amount ELSE -amount END), 0)', [TransactionType::Credit->value])
+                ->whereColumn('transactions.customer_id', 'customers.id'),
+        ]);
     }
 
     /**

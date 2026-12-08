@@ -1,3 +1,5 @@
+@use('App\Support\Money')
+
 <x-app-shell :title="__('Clients')" active="customers">
     <header class="flex items-center justify-between gap-3">
         <div class="flex flex-col">
@@ -19,7 +21,7 @@
         </label>
 
         <div class="flex gap-2" role="group" aria-label="{{ __('Trier') }}">
-            @foreach (['name' => __('Nom'), 'recent' => __('Récents')] as $value => $label)
+            @foreach (['debt' => __('Doit le plus'), 'name' => __('Nom'), 'recent' => __('Récents')] as $value => $label)
                 <button type="submit" name="sort" value="{{ $value }}" aria-pressed="{{ $sort === $value ? 'true' : 'false' }}"
                     class="h-9 rounded-full px-4 text-sm {{ $sort === $value ? 'bg-ink font-bold text-paper' : 'border border-line font-medium' }}">
                     {{ $label }}
@@ -45,7 +47,11 @@
                             <span class="truncate font-bold">{{ $customer->name }}</span>
                             <span class="text-sm text-muted" dir="ltr">{{ $customer->phone_display ?: '—' }}</span>
                         </span>
-                        {{-- balance arrives in step 8 --}}
+                        @php($balance = (float) $customer->balance)
+                        <span class="flex shrink-0 flex-col items-end">
+                            <span class="font-bold tabular-nums {{ $balance > 0 ? 'text-debt' : 'text-pay' }}" dir="ltr">{{ Money::format($balance) }} {{ __('DH') }}</span>
+                            <span class="text-xs text-muted">{{ $balance > 0 ? __('doit') : ($balance < 0 ? __('avance') : __('soldé')) }}</span>
+                        </span>
                     </a>
                 </li>
             @endforeach

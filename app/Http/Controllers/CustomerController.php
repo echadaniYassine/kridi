@@ -15,9 +15,10 @@ class CustomerController extends Controller
     {
         $search = trim((string) $request->query('q'));
         $digits = preg_replace('/\D+/', '', $search);
-        $sort = $request->query('sort') === 'recent' ? 'recent' : 'name';
+        $sort = in_array($request->query('sort'), ['name', 'recent'], true) ? $request->query('sort') : 'debt';
 
         $customers = Customer::query()
+            ->withBalance()
             ->when($search !== '', function ($query) use ($search, $digits) {
                 $query->where(function ($where) use ($search, $digits) {
                     $where->where('name', 'like', '%' . $search . '%');
@@ -28,8 +29,9 @@ class CustomerController extends Controller
                     }
                 });
             })
-            ->when($sort === 'recent', fn($q) => $q->latest(), fn($q) => $q->orderBy('name'))
-            ->paginate(30)
+            ->when($sort === 'debt', fn($q) => $q->orderByDesc('balance'))
+            ->when($sort === 'recent', fn($q) => $q->latest())
+            ->orderBy('name')->paginate(30)
             ->withQueryString();
 
         return view('customers.index', compact('customers', 'search', 'sort'));

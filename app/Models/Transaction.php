@@ -36,7 +36,7 @@ class Transaction extends Model
 
     public function customer(): BelongsTo
     {
-        return $this->belongsTo(Customer::class);
+        return $this->belongsTo(Customer::class)->withTrashed();
     }
 
     /** +85,00 for a credit, −200,00 for a payment */
