@@ -4,12 +4,12 @@ use App\Http\Middleware\SetLocale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => redirect()->route(auth()->check() ? 'dashboard' : 'login'));
+Route::get('/', fn() => redirect()->route(auth()->check() ? 'dashboard' : 'login'));
 
 // Language switch (French / Arabic), for guests and logged-in owners
 Route::post('/locale', function (Request $request) {
     $validated = $request->validate([
-        'locale' => ['required', 'in:'.implode(',', SetLocale::SUPPORTED)],
+        'locale' => ['required', 'in:' . implode(',', SetLocale::SUPPORTED)],
     ]);
 
     $request->session()->put('locale', $validated['locale']);
@@ -20,4 +20,5 @@ Route::post('/locale', function (Request $request) {
 
 Route::middleware('auth')->group(function () {
     Route::view('/dashboard', 'dashboard')->name('dashboard');
+    Route::resource('customers', \App\Http\Controllers\CustomerController::class);
 });
