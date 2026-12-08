@@ -53,10 +53,19 @@ class CustomerController extends Controller
     {
         Gate::authorize('view', $customer);
 
+        $totals = $customer->totals();
+        $locale = app()->getLocale() === 'ar' ? 'ar' : 'fr';
+        $otherLocale = $locale === 'ar' ? 'fr' : 'ar';
+
         return view('customers.show', [
             'customer' => $customer,
-            'totals' => $customer->totals(),
+            'totals' => $totals,
             'transactions' => $customer->transactions()->latest('occurred_at')->latest('id')->paginate(20),
+            'reminders' => [
+                'main' => $customer->reminderUrl($locale, $totals['balance']),
+                'other' => $customer->reminderUrl($otherLocale, $totals['balance']),
+                'otherLocale' => $otherLocale,
+            ],
         ]);
     }
 

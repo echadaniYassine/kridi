@@ -91,5 +91,8 @@
     "soldé": "مسدد",
     ":count clients doivent": ":count زبون عليهم كريدي",
     ":amount DH reçus aujourd’hui": "توصلت بـ :amount درهم اليوم",
-    "Activité récente": "آخر العمليات"
+    "Activité récente": "آخر العمليات",
+    "Rappel WhatsApp": "تذكير واتساب",
+    "Ajoutez un téléphone pour envoyer un rappel WhatsApp": "أضف رقم الهاتف لإرسال تذكير واتساب",
+    "Bonjour :name, c’est :shop. Petit rappel : votre crédit chez nous est de :amount DH. Merci !": "السلام عليكم :name، معك :shop. غير تذكير: الكريدي ديالك عندنا هو :amount درهم. شكرا بزاف!"
 }

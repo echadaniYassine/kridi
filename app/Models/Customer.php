@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\TransactionType;
 use App\Models\Concerns\BelongsToShop;
+use App\Support\Money;
 use App\Support\Phone;
 use Database\Factories\CustomerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -63,6 +64,22 @@ class Customer extends Model
     public function balance(): string
     {
         return $this->totals()['balance'];
+    }
+
+    /** WhatsApp link with the reminder text ready, or null if there is no phone or no debt. */
+    public function reminderUrl(string $locale, string $balance): ?string
+    {
+        if (! $this->phone || (float) $balance <= 0) {
+            return null;
+        }
+
+        $text = __('Bonjour :name, c’est :shop. Petit rappel : votre crédit chez nous est de :amount DH. Merci !', [
+            'name' => $this->name,
+            'shop' => $this->user->shop_name,
+            'amount' => Money::format($balance),
+        ], $locale);
+
+        return 'https://wa.me/'.$this->phone.'?text='.rawurlencode($text);
     }
 
     /** "06 12 34 56 78" for screens; the raw digits stay in `phone`. */
