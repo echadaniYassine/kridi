@@ -20,6 +20,9 @@ Route::post('/locale', function (Request $request) {
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', \App\Http\Controllers\DashboardController::class)->name('dashboard');
+    Route::get('/settings', [\App\Http\Controllers\SettingsController::class, 'edit'])->name('settings.edit');
+    Route::put('/settings/profile', [\App\Http\Controllers\SettingsController::class, 'updateProfile'])->name('settings.profile');
+    Route::put('/settings/password', [\App\Http\Controllers\SettingsController::class, 'updatePassword'])->name('settings.password');
     Route::resource('customers', \App\Http\Controllers\CustomerController::class);
     Route::resource('customers.transactions', \App\Http\Controllers\TransactionController::class)
         ->shallow()

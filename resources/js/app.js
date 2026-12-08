@@ -61,3 +61,42 @@ document.addEventListener('change', (event) => {
 });
 
 document.querySelectorAll('form').forEach(updateBalancePreview);
+
+// ---------- No double saves ----------
+// After the first tap on Save, the form's buttons are disabled, so a slow
+// connection can't record the same credit twice. Only POST forms: GET forms
+// (search, sort) need their button's value, which a disabled button doesn't send.
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (event.defaultPrevented || form.method.toLowerCase() !== 'post') return;
+
+    if (form.dataset.submitting) {
+        event.preventDefault();
+        return;
+    }
+
+    form.dataset.submitting = 'true';
+
+    // wait one tick so the browser has already read the clicked button
+    setTimeout(() => {
+        form.querySelectorAll('button[type="submit"]').forEach((button) => {
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            button.classList.add('opacity-60');
+        });
+    }, 0);
+});
+
+// Coming back with the browser's Back button: make the form usable again
+window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+
+    document.querySelectorAll('form[data-submitting]').forEach((form) => {
+        delete form.dataset.submitting;
+        form.querySelectorAll('button[type="submit"]').forEach((button) => {
+            button.disabled = false;
+            button.removeAttribute('aria-busy');
+            button.classList.remove('opacity-60');
+        });
+    });
+});
