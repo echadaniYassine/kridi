@@ -1,0 +1,93 @@
+@use('App\Enums\TransactionType')
+@use('App\Support\Money')
+@php($owes = (float) $totals['balance'] > 0)
+
+<x-app-shell :title="$customer->name" active="customers">
+    <header class="flex items-center justify-between gap-3">
+        <a href="{{ route('customers.index') }}" aria-label="{{ __('Retour aux clients') }}"
+            class="flex size-11 items-center justify-center rounded-2xl border border-line bg-surface">
+            <svg class="size-5 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        </a>
+        <a href="{{ route('customers.edit', $customer) }}" aria-label="{{ __('Modifier le client') }}"
+            class="flex size-11 items-center justify-center rounded-2xl border border-line bg-surface">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+        </a>
+    </header>
+
+    <div class="flex items-center gap-3">
+        <span class="flex size-13 shrink-0 items-center justify-center rounded-full bg-chip text-lg font-bold">{{ $customer->initials }}</span>
+        <div class="flex min-w-0 flex-col">
+            <h1 class="truncate text-2xl leading-tight">{{ $customer->name }}</h1>
+            @if ($customer->phone)
+                <a href="tel:+{{ $customer->phone }}" class="text-sm text-muted" dir="ltr">{{ $customer->phone_display }}</a>
+            @endif
+        </div>
+    </div>
+
+    <section class="card flex flex-col gap-1 p-5">
+        <span class="text-sm font-medium text-muted">{{ $owes ? __('Doit actuellement') : __('Solde') }}</span>
+        <p class="font-display text-4xl font-extrabold {{ $owes ? 'text-debt' : 'text-pay' }}" dir="ltr">
+            {{ Money::format($totals['balance']) }} <span class="text-lg">{{ __('DH') }}</span>
+        </p>
+        <span class="text-sm text-muted">
+            {{ __('Crédits') }} {{ Money::format($totals['credit']) }} · {{ __('Paiements') }} {{ Money::format($totals['payment']) }}
+        </span>
+    </section>
+
+    <div class="grid grid-cols-2 gap-2.5">
+        <a href="{{ route('customers.transactions.create', [$customer, 'type' => 'credit']) }}"
+            class="flex h-13 items-center justify-center gap-2 rounded-2xl bg-accent font-bold text-on-accent transition-opacity hover:opacity-90">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            {{ __('Crédit') }}
+        </a>
+        <a href="{{ route('customers.transactions.create', [$customer, 'type' => 'payment']) }}"
+            class="flex h-13 items-center justify-center gap-2 rounded-2xl border border-line bg-surface font-bold">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+            {{ __('Paiement') }}
+        </a>
+    </div>
+
+    @if ($customer->note)
+        <p class="card p-4 text-sm text-muted">{{ $customer->note }}</p>
+    @endif
+
+    <section class="flex flex-col">
+        <h2 class="mb-1 text-lg">{{ __('Historique') }}</h2>
+
+        @forelse ($transactions as $transaction)
+            @php($isCredit = $transaction->type === TransactionType::Credit)
+            <a href="{{ route('transactions.edit', $transaction) }}" class="flex items-center gap-3 border-b border-line py-2.5">
+                <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-chip text-lg font-bold {{ $isCredit ? 'text-debt' : 'text-pay' }}" aria-hidden="true">
+                    {{ $transaction->type->sign() }}
+                </span>
+                <span class="flex min-w-0 flex-1 flex-col">
+                    <span class="font-bold">{{ $transaction->type->label() }}</span>
+                    <span class="truncate text-sm text-muted">
+                        @if ($transaction->note){{ $transaction->note }} · @endif{{ $transaction->occurred_at->translatedFormat('j M Y, H:i') }}
+                    </span>
+                </span>
+                <span class="font-bold tabular-nums {{ $isCredit ? 'text-debt' : 'text-pay' }}" dir="ltr">
+                    {{ $transaction->type->sign() }} {{ Money::format($transaction->amount) }}
+                </span>
+            </a>
+        @empty
+            <p class="card p-6 text-center text-sm text-muted">{{ __('Aucune opération pour le moment.') }}</p>
+        @endforelse
+
+        @if ($transactions->hasPages())
+            <nav class="mt-3 flex items-center justify-between gap-3 text-sm font-bold" aria-label="{{ __('Pages') }}">
+                @if ($transactions->previousPageUrl())
+                    <a href="{{ $transactions->previousPageUrl() }}" class="rounded-2xl border border-line px-4 py-3">{{ __('Précédent') }}</a>
+                @else
+                    <span></span>
+                @endif
+                <span class="text-muted">{{ $transactions->currentPage() }} / {{ $transactions->lastPage() }}</span>
+                @if ($transactions->nextPageUrl())
+                    <a href="{{ $transactions->nextPageUrl() }}" class="rounded-2xl border border-line px-4 py-3">{{ __('Suivant') }}</a>
+                @else
+                    <span></span>
+                @endif
+            </nav>
+        @endif
+    </section>
+</x-app-shell>

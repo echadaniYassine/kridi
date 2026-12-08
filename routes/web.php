@@ -21,4 +21,7 @@ Route::post('/locale', function (Request $request) {
 Route::middleware('auth')->group(function () {
     Route::view('/dashboard', 'dashboard')->name('dashboard');
     Route::resource('customers', \App\Http\Controllers\CustomerController::class);
+    Route::resource('customers.transactions', \App\Http\Controllers\TransactionController::class)
+        ->shallow()
+        ->except(['index', 'show']);
 });

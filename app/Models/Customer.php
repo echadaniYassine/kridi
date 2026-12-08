@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TransactionType;
 use App\Models\Concerns\BelongsToShop;
 use App\Support\Phone;
 use Database\Factories\CustomerFactory;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable(['name', 'phone', 'note'])]
@@ -16,6 +18,41 @@ class Customer extends Model
 {
     /** @use HasFactory<CustomerFactory> */
     use BelongsToShop, HasFactory, SoftDeletes;
+
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class);
+    }
+
+    /**
+     * Totals computed by the database from the transactions (never stored).
+     * Deleted transactions are excluded by SoftDeletes.
+     *
+     * @return array{credit: string, payment: string, balance: string}
+     */
+    public function totals(): array
+    {
+        $row = $this->transactions()
+            ->toBase()
+            ->selectRaw('COALESCE(SUM(CASE WHEN type = ? THEN amount ELSE 0 END), 0) as credit', [TransactionType::Credit->value])
+            ->selectRaw('COALESCE(SUM(CASE WHEN type = ? THEN amount ELSE 0 END), 0) as payment', [TransactionType::Payment->value])
+            ->first();
+
+        $credit = (float) $row->credit;
+        $payment = (float) $row->payment;
+
+        return [
+            'credit' => number_format($credit, 2, '.', ''),
+            'payment' => number_format($payment, 2, '.', ''),
+            'balance' => number_format($credit - $payment, 2, '.', ''),
+        ];
+    }
+
+    /** What the customer owes right now, e.g. "1250.00" (negative = shop owes them). */
+    public function balance(): string
+    {
+        return $this->totals()['balance'];
+    }
 
     /** "06 12 34 56 78" for screens; the raw digits stay in `phone`. */
     protected function phoneDisplay(): Attribute

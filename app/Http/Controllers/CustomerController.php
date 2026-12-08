@@ -20,15 +20,15 @@ class CustomerController extends Controller
         $customers = Customer::query()
             ->when($search !== '', function ($query) use ($search, $digits) {
                 $query->where(function ($where) use ($search, $digits) {
-                    $where->where('name', 'like', '%'.$search.'%');
+                    $where->where('name', 'like', '%' . $search . '%');
 
                     if ($digits !== '') {
                         // "0612" also finds 212612...
-                        $where->orWhere('phone', 'like', '%'.ltrim($digits, '0').'%');
+                        $where->orWhere('phone', 'like', '%' . ltrim($digits, '0') . '%');
                     }
                 });
             })
-            ->when($sort === 'recent', fn ($q) => $q->latest(), fn ($q) => $q->orderBy('name'))
+            ->when($sort === 'recent', fn($q) => $q->latest(), fn($q) => $q->orderBy('name'))
             ->paginate(30)
             ->withQueryString();
 
@@ -51,7 +51,11 @@ class CustomerController extends Controller
     {
         Gate::authorize('view', $customer);
 
-        return view('customers.show', compact('customer'));
+        return view('customers.show', [
+            'customer' => $customer,
+            'totals' => $customer->totals(),
+            'transactions' => $customer->transactions()->latest('occurred_at')->latest('id')->paginate(20),
+        ]);
     }
 
     public function edit(Customer $customer): View
