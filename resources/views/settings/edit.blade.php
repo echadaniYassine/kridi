@@ -105,12 +105,21 @@
         @endif
     </section>
 
+    {{-- Offline notebook (phones: the computer sidebar has it too) --}}
+    <a href="{{ route('offline') }}" class="card flex items-center gap-3 rounded-xl px-5 py-4">
+        <span class="flex flex-1 flex-col">
+            <span class="font-semibold">{{ __('Carnet hors ligne') }} <span data-sync-badge hidden class="ms-1 rounded-md bg-debt/15 px-1.5 text-xs font-bold text-debt"></span></span>
+            <span class="text-sm text-muted">{{ __('Notez crédits et paiements sans internet. Pour installer Kridi : menu du navigateur → « Ajouter à l’écran d’accueil ».') }}</span>
+        </span>
+        <span aria-hidden="true" class="text-muted rtl:rotate-180">→</span>
+    </a>
+
     {{-- Theme and logout (also on the dashboard) --}}
     <div class="grid grid-cols-2 gap-3">
         <button type="button" data-theme-toggle class="h-12 rounded-2xl border border-line bg-surface font-bold">
             {{ __('Thème') }}
         </button>
-        <form method="POST" action="{{ route('logout') }}">
+        <form method="POST" action="{{ route('logout') }}" data-logout data-pending-warning="{{ __(':count opérations hors ligne pas encore envoyées seront perdues. Se déconnecter quand même ?') }}">
             @csrf
             <button type="submit" class="h-12 w-full rounded-2xl border border-line bg-surface font-bold text-debt">
                 {{ __('Déconnexion') }}

@@ -8,6 +8,7 @@
         'team' => 'M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6zM9 12l2 2 4-4',
         'reminders' => 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0',
         'admin' => 'M4 21V8l8-5 8 5v13M9 21v-6h6v6M9 10h.01M15 10h.01',
+        'offline' => 'M4 4h12a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2zM18 8h2v12M8 8h6M8 12h6',
         'settings' => 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1',
     ];
 
@@ -29,6 +30,7 @@
     if (auth()->user()->can('manage-team')) {
         $side['team'] = ['route' => 'team.index', 'label' => __('Équipe')];
     }
+    $side['offline'] = ['route' => 'offline', 'label' => __('Carnet hors ligne')];
     $side['settings'] = ['route' => 'settings.edit', 'label' => __('Réglages')];
     if (auth()->user()->is_admin) {
         $side['admin'] = ['route' => 'admin.shops.index', 'label' => __('Administration')];
@@ -59,7 +61,9 @@
                     class="flex h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors {{ $active === $key ? 'bg-chip font-bold text-ink' : 'font-medium text-muted hover:bg-chip hover:text-ink' }}">
                     <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icons[$key] }}"/></svg>
                     <span class="flex-1">{{ $link['label'] }}</span>
-                    @if (($badges[$key] ?? 0) > 0)
+                    @if ($key === 'offline')
+                        <span data-sync-badge hidden class="rounded-md bg-debt/15 px-1.5 text-xs font-bold text-debt"></span>
+                    @elseif (($badges[$key] ?? 0) > 0)
                         <span class="rounded-md px-1.5 text-xs font-bold {{ $key === 'reminders' ? 'bg-late/15 text-late' : 'bg-debt/15 text-debt' }}">{{ $badges[$key] }}</span>
                     @endif
                 </a>
@@ -75,7 +79,7 @@
                     <svg class="size-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
                 </button>
                 <x-lang-toggle size="h-10 w-full rounded-xl" class="flex-1" />
-                <form method="POST" action="{{ route('logout') }}" class="flex flex-1">
+                <form method="POST" action="{{ route('logout') }}" data-logout data-pending-warning="{{ __(':count opérations hors ligne pas encore envoyées seront perdues. Se déconnecter quand même ?') }}" class="flex flex-1">
                     @csrf
                     <button type="submit" aria-label="{{ __('Déconnexion') }}"
                         class="flex h-10 flex-1 items-center justify-center rounded-xl border border-line transition-colors hover:border-accent">
@@ -88,6 +92,12 @@
 
     <div class="lg:ps-60">
         <div class="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-5 px-5 pt-5 pb-28 lg:px-8 lg:pt-8 lg:pb-12 {{ $wide ? 'lg:max-w-6xl' : 'lg:max-w-2xl' }}">
+            {{-- No internet: shown by offline.js. Unsent items: a count that links to the offline notebook --}}
+            <a href="{{ route('offline') }}" data-offline-bar hidden class="flex items-center gap-2 rounded-xl border border-late/40 bg-late/10 px-4 py-3 text-sm font-medium text-late">
+                <span class="flex-1">{{ __('Pas d’internet. Ouvrez le carnet hors ligne pour noter crédits et paiements.') }}</span>
+                <span aria-hidden="true" class="rtl:rotate-180">→</span>
+            </a>
+
             @if (session('status'))
                 <p role="status" class="rounded-2xl bg-chip px-4 py-3 text-sm font-medium text-pay">{{ session('status') }}</p>
             @endif
@@ -123,6 +133,9 @@
                     class="flex min-h-12 flex-col items-center justify-center gap-1 text-xs {{ $on ? 'font-bold text-accent' : 'font-medium text-muted' }}">
                     <span class="relative">
                         <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icons[$key] }}"/></svg>
+                        @if ($key === 'settings')
+                            <span data-sync-badge hidden class="absolute -end-2 -top-1 min-w-4 rounded-full bg-debt px-1 text-center text-[10px] leading-4 font-bold text-paper"></span>
+                        @endif
                         @if ($key === 'reminders' && $badge > 0)
                             <span class="absolute -end-2 -top-1 min-w-4 rounded-full bg-late px-1 text-center text-[10px] leading-4 font-bold text-paper">{{ $badge }}</span>
                         @endif

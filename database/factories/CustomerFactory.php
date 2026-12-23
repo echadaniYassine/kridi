@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Models\Customer;
 use App\Models\Shop;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
  * Fake customers only. Never put real customer data in seeders.
@@ -19,6 +20,7 @@ class CustomerFactory extends Factory
     public function definition(): array
     {
         return [
+            'uuid' => fn () => (string) Str::uuid7(),
             'shop_id' => Shop::factory(),
             'first_name' => fake()->firstName(),
             'last_name' => fake()->lastName(),

@@ -133,4 +133,31 @@ class SyncAndSubscriptionTest extends TestCase
         $this->assertTrue($user->fresh()->is_admin);
         $this->artisan('kridi:make-admin', ['email' => 'nobody@example.test'])->assertFailed();
     }
+
+    public function test_offline_notebook_page_and_installable_app_files(): void
+    {
+        $this->get(route('offline'))->assertRedirect(route('login'));
+
+        $me = User::factory()->create();
+        $this->actingAs($me)->get(route('offline'))
+            ->assertOk()
+            ->assertSee('id="offline-app"', false)
+            ->assertSee('name="kridi-user" content="'.$me->id.'"', false);
+
+        $this->get(route('dashboard'))->assertSee('rel="manifest"', false)->assertSee('data-logout', false);
+        $this->assertFileExists(public_path('sw.js'));
+        $manifest = json_decode(file_get_contents(public_path('manifest.json')), true);
+        $this->assertSame('standalone', $manifest['display']);
+    }
+
+    public function test_snapshot_gives_a_sync_id_to_rows_created_without_one(): void
+    {
+        $me = User::factory()->create();
+        $customer = Customer::factory()->for($me->shop)->create();
+        Customer::withoutGlobalScopes()->whereKey($customer->id)->update(['uuid' => null]);
+
+        $uuid = $this->actingAs($me)->getJson(route('sync.snapshot'))->json('customers.0.uuid');
+        $this->assertNotNull($uuid);
+        $this->assertSame($uuid, $customer->fresh()->uuid);
+    }
 }

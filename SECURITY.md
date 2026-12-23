@@ -57,3 +57,9 @@ Secrets (`APP_KEY`, database password, mail password) live only in `.env` on the
 ## Reporting a problem
 
 Write to the shop owner who runs this instance. Please don't open a public issue for a security problem.
+
+## Offline notebook (PWA)
+
+- The service worker (`public/sw.js`) caches only the CSS/JS/fonts and the `/offline` page. Other pages are never cached.
+- The client list for offline use is kept in the browser (localStorage) under the logged-in user's id. It is deleted on logout and when another user logs in on the same browser.
+- Offline items are sent to `POST /sync` with the session cookie and the CSRF token (same site, no CORS). Each item has a uuid, so a repeated send is ignored, and the server checks every rule again (shop scope, permissions, blocked client, no advance, subscription).

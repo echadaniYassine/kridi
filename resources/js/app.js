@@ -1,3 +1,6 @@
+import { parseAmount, formatAmount } from './money';
+import './offline';
+
 // Theme switch: any element with data-theme-toggle flips dark/light and remembers it
 document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-theme-toggle]');
@@ -16,19 +19,6 @@ document.addEventListener('click', (event) => {
 });
 
 // ---------- Transaction form: quick amounts + live "new balance" ----------
-
-// "1 250,50" -> 1250.5 (accepts comma or dot, ignores spaces)
-const parseAmount = (value) => {
-    const number = parseFloat(String(value).replace(/[\s  ]/g, '').replace(',', '.'));
-    return Number.isFinite(number) ? number : 0;
-};
-
-// 1250.5 -> "1 250,50" (same look as App\Support\Money::format)
-const formatAmount = (number) => {
-    const [whole, cents] = Math.abs(number).toFixed(2).split('.');
-    const grouped = whole.replace(/\B(?=(\d{3})+$)/g, ' ');
-    return (number < 0 ? '-' : '') + grouped + ',' + cents;
-};
 
 const updateBalancePreview = (form) => {
     const preview = form.querySelector('[data-balance-preview]');

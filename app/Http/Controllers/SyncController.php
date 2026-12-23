@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -30,10 +31,14 @@ class SyncController extends Controller
     public function snapshot(Request $request): JsonResponse
     {
         $user = $request->user();
+        // rows added with model events off (imports, seeders) get their sync id now
+        Customer::query()->whereNull('uuid')->pluck('id')
+            ->each(fn (int $id) => Customer::query()->whereKey($id)->update(['uuid' => (string) Str::uuid7()]));
         $customers = CreditStatus::apply(Customer::query()->withBalance()->with('shop')->orderBy('name')->get());
 
         return response()->json([
             'generated_at' => now()->toIso8601String(),
+            'locale' => app()->getLocale(), // status labels are in this language
             'csrf' => csrf_token(),
             'shop' => [
                 'name' => $user->shop->name,
@@ -52,6 +57,7 @@ class SyncController extends Controller
                 'balance' => number_format((float) $c->balance, 2, '.', ''), // display only; the server keeps decimals
                 'status' => $c->credit_status,
                 'blocked' => (bool) $c->blocked,
+                'label' => CreditStatus::label($c),
             ])->values(),
         ])->header('Cache-Control', 'no-store');
     }

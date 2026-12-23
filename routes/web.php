@@ -38,6 +38,7 @@ Route::middleware('throttle:30,1')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::view('/offline', 'offline')->name('offline');
     Route::get('/sync/snapshot', [SyncController::class, 'snapshot'])->middleware('throttle:60,1')->name('sync.snapshot');
     Route::post('/sync', [SyncController::class, 'push'])->middleware('throttle:30,1')->name('sync.push');
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');

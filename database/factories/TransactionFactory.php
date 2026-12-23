@@ -6,6 +6,7 @@ use App\Enums\TransactionType;
 use App\Models\Customer;
 use App\Models\Transaction;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Transaction>
@@ -18,6 +19,7 @@ class TransactionFactory extends Factory
     public function definition(): array
     {
         return [
+            'uuid' => fn () => (string) Str::uuid7(),
             'customer_id' => Customer::factory(),
             'type' => fake()->randomElement([TransactionType::Credit, TransactionType::Credit, TransactionType::Payment]),
             'amount' => fake()->randomFloat(2, 5, 400),
