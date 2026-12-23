@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StatementController;
 use App\Http\Controllers\TeamController;
@@ -29,6 +30,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile');
+    Route::get('/reminders', [ReminderController::class, 'index'])->name('reminders.index');
+    Route::post('/customers/{customer}/remind', [ReminderController::class, 'store'])
+        ->middleware('throttle:30,1')->name('customers.remind');
     Route::get('/team', [TeamController::class, 'index'])->name('team.index');
     Route::post('/team/members', [TeamController::class, 'storeMember'])->name('team.members.store');
     Route::get('/team/members/{member}', [TeamMemberController::class, 'show'])->name('team.members.show');

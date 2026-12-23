@@ -6,6 +6,7 @@
         'customers' => 'M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 9M22 21a7 7 0 0 0-4-6.3',
         'new' => 'M12 8v8M8 12h8M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',
         'team' => 'M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6zM9 12l2 2 4-4',
+        'reminders' => 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0',
         'settings' => 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1',
     ];
 
@@ -14,6 +15,7 @@
         'dashboard' => ['route' => 'dashboard', 'label' => __('Accueil')],
         'customers' => ['route' => 'customers.index', 'label' => __('Clients')],
         'new' => ['route' => 'customers.create', 'label' => __('Nouveau')],
+        'reminders' => ['route' => 'reminders.index', 'label' => __('Relances')],
         'settings' => ['route' => 'settings.edit', 'label' => __('Réglages')],
     ];
 
@@ -21,6 +23,7 @@
         'dashboard' => ['route' => 'dashboard', 'label' => __('Accueil')],
         'customers' => ['route' => 'customers.index', 'label' => __('Clients')],
         'new' => ['route' => 'customers.create', 'label' => __('Nouveau client')],
+        'reminders' => ['route' => 'reminders.index', 'label' => __('Relances')],
     ];
     if (auth()->user()->can('manage-team')) {
         $side['team'] = ['route' => 'team.index', 'label' => __('Équipe')];
@@ -29,6 +32,7 @@
 
     $user = auth()->user();
     $shop = $user->shop;
+    $badge = \App\Support\ReminderQueue::badge($user->shop_id);
 @endphp
 
 <x-layouts.app :title="$title">
@@ -47,7 +51,10 @@
                 <a href="{{ route($link['route']) }}" @if ($active === $key) aria-current="page" @endif
                     class="flex h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors {{ $active === $key ? 'bg-chip font-bold text-ink' : 'font-medium text-muted hover:bg-chip hover:text-ink' }}">
                     <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icons[$key] }}"/></svg>
-                    {{ $link['label'] }}
+                    <span class="flex-1">{{ $link['label'] }}</span>
+                    @if ($key === 'reminders' && $badge > 0)
+                        <span class="rounded-md bg-late/15 px-1.5 text-xs font-bold text-late">{{ $badge }}</span>
+                    @endif
                 </a>
             @endforeach
         </nav>
@@ -83,12 +90,17 @@
 
     {{-- Phone tab bar (hidden on computers) --}}
     <nav aria-label="{{ __('Navigation principale') }}" class="fixed inset-x-0 bottom-0 border-t border-line bg-surface lg:hidden">
-        <div class="mx-auto grid max-w-md grid-cols-4 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div class="mx-auto grid max-w-md grid-cols-5 px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             @foreach ($tabs as $key => $link)
                 @php($on = $active === $key || ($key === 'settings' && $active === 'team'))
                 <a href="{{ route($link['route']) }}" @if ($on) aria-current="page" @endif
                     class="flex min-h-12 flex-col items-center justify-center gap-1 text-xs {{ $on ? 'font-bold text-accent' : 'font-medium text-muted' }}">
-                    <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icons[$key] }}"/></svg>
+                    <span class="relative">
+                        <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icons[$key] }}"/></svg>
+                        @if ($key === 'reminders' && $badge > 0)
+                            <span class="absolute -end-2 -top-1 min-w-4 rounded-full bg-late px-1 text-center text-[10px] leading-4 font-bold text-paper">{{ $badge }}</span>
+                        @endif
+                    </span>
                     {{ $link['label'] }}
                 </a>
             @endforeach

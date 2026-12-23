@@ -98,7 +98,7 @@
                 <tbody>
                     @foreach ($customers as $customer)
                         @php($balance = (float) $customer->balance)
-                        @php($wa = $customer->hasConsent() ? $customer->reminderUrl($locale, (string) $customer->balance) : null)
+                        @php($canRemind = $customer->phone && $balance > 0)
                         <tr class="border-t border-line transition-colors hover:bg-chip">
                             <td class="px-5 py-3">
                                 <a href="{{ route('customers.show', $customer) }}" class="flex items-center gap-3 font-bold">
@@ -132,8 +132,8 @@
                                 {{ $customer->last_at ? \Illuminate\Support\Carbon::parse($customer->last_at)->diffForHumans() : '—' }}
                             </td>
                             <td class="px-5 py-3 text-end whitespace-nowrap">
-                                @if ($wa)
-                                    <a href="{{ $wa }}" target="_blank" rel="noopener" class="font-bold text-pay hover:underline">{{ __('Relancer') }}</a>
+                                @if ($canRemind)
+                                    <x-reminders.button :customer="$customer" :locale="$locale" compact class="inline" />
                                     <span class="px-1 text-line" aria-hidden="true">|</span>
                                 @endif
                                 <a href="{{ route('customers.show', $customer) }}" class="font-bold text-accent hover:underline">{{ __('Ouvrir') }}</a>

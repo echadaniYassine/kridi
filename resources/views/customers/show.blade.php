@@ -101,17 +101,19 @@
         </p>
     @endif
     @if ($reminders['main'])
-        <div class="flex gap-2">
-            <a href="{{ $reminders['main'] }}" target="_blank" rel="noopener"
-                class="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl border border-line font-bold text-pay transition-colors hover:border-pay">
-                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>
-                {{ __('Rappel WhatsApp') }}
-            </a>
-            <a href="{{ $reminders['other'] }}" target="_blank" rel="noopener" lang="{{ $reminders['otherLocale'] }}"
-                aria-label="{{ __('Rappel WhatsApp') }} ({{ $reminders['otherLocale'] === 'ar' ? 'العربية' : 'Français' }})"
-                class="flex h-12 items-center justify-center rounded-2xl border border-line px-4 text-sm font-bold text-pay transition-colors hover:border-pay">
-                {{ $reminders['otherLocale'] === 'ar' ? 'عربي' : 'FR' }}
-            </a>
+        <div class="flex flex-col gap-1.5">
+            <div class="flex gap-2">
+                <x-reminders.button :customer="$customer" :locale="$reminders['locale']" :label="__('Rappel WhatsApp')" class="flex-1" />
+                <x-reminders.button :customer="$customer" :locale="$reminders['otherLocale']" :label="$reminders['otherLocale'] === 'ar' ? 'عربي' : 'FR'"
+                    :aria-label="__('Rappel WhatsApp').' ('.($reminders['otherLocale'] === 'ar' ? 'العربية' : 'Français').')'" />
+            </div>
+            <span class="text-center text-xs text-muted">
+                @if ($lastReminder)
+                    {{ __('Dernière relance :when par :name', ['when' => $lastReminder->created_at->diffForHumans(), 'name' => $lastReminder->user?->is(auth()->user()) ? __('vous') : ($lastReminder->user?->name ?? '—')]) }}
+                @else
+                    {{ __('Jamais relancé') }}
+                @endif
+            </span>
         </div>
     @elseif (! $customer->phone && (float) $totals['balance'] > 0 && auth()->user()->can('update', $customer))
         <a href="{{ route('customers.edit', $customer) }}" class="text-center text-sm font-bold text-accent">

@@ -93,8 +93,10 @@ class CustomerController extends Controller
             'reminders' => [
                 'main' => $customer->reminderUrl($locale, $totals['balance']),
                 'other' => $customer->reminderUrl($otherLocale, $totals['balance']),
+                'locale' => $locale,
                 'otherLocale' => $otherLocale,
             ],
+            'lastReminder' => $customer->reminders()->with('user')->latest('created_at')->latest('id')->first(),
         ]);
     }
 

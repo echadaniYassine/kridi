@@ -70,6 +70,7 @@ document.querySelectorAll('form').forEach(updateBalancePreview);
 document.addEventListener('submit', (event) => {
     const form = event.target;
     if (event.defaultPrevented || form.method.toLowerCase() !== 'post') return;
+    if ('noLock' in form.dataset) return; // opens in a new tab (WhatsApp): the page stays usable
 
     if (form.dataset.submitting) {
         event.preventDefault();

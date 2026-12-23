@@ -29,6 +29,7 @@ class Customer extends Model
             'payment_term' => PaymentTerm::class,
             'credit_limit' => 'decimal:2',
             'whatsapp_consent_at' => 'datetime',
+            'last_reminded_at' => 'datetime', // from withMax('reminders as last_reminded_at')
         ];
     }
 
@@ -41,6 +42,11 @@ class Customer extends Model
     public function hasConsent(): bool
     {
         return $this->whatsapp_consent_at !== null;
+    }
+
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(Reminder::class);
     }
 
     public function transactions(): HasMany
