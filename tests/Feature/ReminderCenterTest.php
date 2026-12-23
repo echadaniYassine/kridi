@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\PaymentTerm;
 use App\Models\Customer;
 use App\Models\Reminder;
 use App\Models\Shop;
@@ -23,7 +22,7 @@ class ReminderCenterTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Carbon::setTestNow('2026-12-23 10:00:00');
+        Carbon::setTestNow('2026-12-03 10:00:00'); // inside the margin for November credit
         $this->shop = Shop::factory()->create();
         User::factory()->for($this->shop)->create();
         $this->cashier = User::factory()->for($this->shop)->cashier()->create(['name' => 'Amine']);
@@ -33,7 +32,7 @@ class ReminderCenterTest extends TestCase
     private function owing(string $name, string $creditDay, ?string $phone = '212612345678'): Customer
     {
         $customer = Customer::factory()->for($this->shop)->create([
-            'name' => $name, 'phone' => $phone, 'payment_term' => PaymentTerm::Days15,
+            'name' => $name, 'phone' => $phone,
         ]);
         Transaction::factory()->for($customer)->credit('200.00')->create(['occurred_at' => $creditDay.' 12:00']);
 
@@ -42,21 +41,21 @@ class ReminderCenterTest extends TestCase
 
     public function test_center_lists_late_and_due_customers(): void
     {
-        $this->owing('Nadia Retard', '2026-11-20');           // due Dec 5: late
-        $this->owing('Omar Bientot', '2026-12-09');           // due Dec 24: soon
-        $this->owing('Salma Ok', '2026-12-20');               // due Jan 4: fine
-        $this->owing('Rachid Sans Tel', '2026-11-20', null);  // late, no phone
+        $this->owing('Nadia Retard', '2026-10-20');           // due Nov 5: late
+        $this->owing('Omar Bientot', '2026-11-09');           // due Dec 5: inside the margin
+        $this->owing('Salma Ok', '2026-12-02');               // due Jan 5: fine
+        $this->owing('Rachid Sans Tel', '2026-10-20', null);  // late, no phone
 
         $this->get(route('reminders.index'))
             ->assertOk()
-            ->assertSeeInOrder(['À relancer aujourd’hui', 'Nadia Retard', 'Échéance dans les', 'Omar Bientot'])
+            ->assertSeeInOrder(['À relancer aujourd’hui', 'Nadia Retard', 'À payer avant le 5', 'Omar Bientot'])
             ->assertDontSee('Salma Ok')
             ->assertSee('1 client en retard n’a pas de téléphone');
     }
 
     public function test_reminding_logs_it_and_opens_whatsapp(): void
     {
-        $customer = $this->owing('Nadia Retard', '2026-11-20');
+        $customer = $this->owing('Nadia Retard', '2026-10-20');
 
         $response = $this->post(route('customers.remind', $customer), ['locale' => 'ar']);
 
@@ -72,13 +71,13 @@ class ReminderCenterTest extends TestCase
             ->assertSee('Personne pour le moment.');
         $this->get(route('customers.show', $customer))->assertSee('Dernière relance');
 
-        Carbon::setTestNow('2026-12-27 10:00:00');
+        Carbon::setTestNow('2026-12-07 10:00:00');
         $this->get(route('reminders.index'))->assertSeeInOrder(['À relancer aujourd’hui', 'Nadia Retard', 'Relancés récemment']);
     }
 
     public function test_no_reminder_without_phone_or_debt(): void
     {
-        $noPhone = $this->owing('Rachid Sans Tel', '2026-11-20', null);
+        $noPhone = $this->owing('Rachid Sans Tel', '2026-10-20', null);
         $this->post(route('customers.remind', $noPhone), ['locale' => 'fr'])->assertRedirect()->assertSessionHas('status');
 
         $paid = Customer::factory()->for($this->shop)->create();
@@ -97,8 +96,8 @@ class ReminderCenterTest extends TestCase
 
     public function test_sidebar_shows_how_many_to_remind(): void
     {
-        $this->owing('Nadia Retard', '2026-11-20');
-        $this->owing('Omar Bientot', '2026-12-09');
+        $this->owing('Nadia Retard', '2026-10-20');
+        $this->owing('Omar Bientot', '2026-11-09');
 
         $this->get(route('dashboard'))->assertSeeInOrder(['Relances', '2']);
     }

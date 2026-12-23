@@ -2,156 +2,204 @@
 
 namespace Tests\Feature;
 
-use App\Enums\PaymentTerm;
+use App\Models\ActivityLog;
 use App\Models\Customer;
-use App\Models\Shop;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Support\CreditCycle;
 use App\Support\CreditStatus;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
+/** Monthly kridi: pay by the 5th of next month, oldest month first, blocked after 2 months, no advance. */
 class CreditRulesTest extends TestCase
 {
     use RefreshDatabase;
 
-    private Shop $shop;
-
     private User $owner;
+
+    private Customer $customer;
 
     protected function setUp(): void
     {
         parent::setUp();
-        Carbon::setTestNow('2026-12-23 10:00:00');
-        $this->shop = Shop::factory()->create(['default_payment_term' => '30']);
-        $this->owner = User::factory()->for($this->shop)->create();
+        $this->owner = User::factory()->create();
+        $this->customer = Customer::factory()->for($this->owner->shop)->create(['name' => 'Nadia Bennani']);
         $this->actingAs($this->owner);
     }
 
-    private function customer(array $attributes = []): Customer
+    private function credit(string $amount, string $at): void
     {
-        return Customer::factory()->for($this->shop)->create($attributes);
+        Transaction::factory()->for($this->customer)->credit($amount)->create(['occurred_at' => $at]);
     }
 
-    private function creditOf(Customer $customer): Customer
+    private function payment(string $amount, string $at): void
     {
-        return CreditStatus::forOne(Customer::query()->withBalance()->findOrFail($customer->id));
+        Transaction::factory()->for($this->customer)->payment($amount)->create(['occurred_at' => $at]);
     }
 
-    public function test_payments_clear_the_oldest_credits_first(): void
+    private function creditOf(string $today): Customer
     {
-        $customer = $this->customer();
-        Transaction::factory()->for($customer)->credit('100.00')->create(['occurred_at' => '2026-10-01 12:00']);
-        Transaction::factory()->for($customer)->credit('50.00')->create(['occurred_at' => '2026-12-10 12:00']);
-        Transaction::factory()->for($customer)->payment('100.00')->create(['occurred_at' => '2026-12-15 12:00']);
+        Carbon::setTestNow($today);
 
-        // the October credit is paid; only the December one is left: due Jan 9, not late
-        $customer = $this->creditOf($customer);
-        $this->assertSame('ok', $customer->credit_status);
-        $this->assertSame('2027-01-09', $customer->due_at->toDateString());
+        return CreditStatus::forOne($this->customer->fresh());
     }
 
-    public function test_late_customer_shows_days_late(): void
+    public function test_november_credit_is_due_on_december_5(): void
     {
-        $customer = $this->customer(['payment_term' => PaymentTerm::Days15]);
-        Transaction::factory()->for($customer)->credit('80.00')->create(['occurred_at' => '2026-11-28 12:00']);
-
-        $customer = $this->creditOf($customer);
-        $this->assertSame('late', $customer->credit_status);
-        $this->assertSame(10, $customer->days_late); // due Dec 13
-
-        $this->get(route('customers.show', $customer))->assertSee('En retard de 10 j');
-        $this->get(route('customers.index', ['status' => 'late']))->assertSee($customer->name);
-        $this->get(route('dashboard'))->assertSee('80,00 DH en retard');
+        $this->assertSame('2026-12-05 23:59:59', CreditCycle::dueDate(CarbonImmutable::parse('2026-11-01'))->toDateTimeString());
+        $this->assertSame('2027-01-05 23:59:59', CreditCycle::blockDate(CarbonImmutable::parse('2026-11-01'))->toDateTimeString());
     }
 
-    public function test_end_of_month_term_and_due_soon(): void
+    public function test_status_moves_from_ok_to_due_to_late_to_blocked(): void
     {
-        $customer = $this->customer(['payment_term' => PaymentTerm::EndOfMonth]);
-        Transaction::factory()->for($customer)->credit('40.00')->create(['occurred_at' => '2026-11-20 12:00']);
-        $this->assertSame('late', $this->creditOf($customer)->credit_status); // due Nov 30
+        $this->credit('300.00', '2026-11-10 10:00');
 
-        $soon = $this->customer(['payment_term' => PaymentTerm::Days7]);
-        Transaction::factory()->for($soon)->credit('40.00')->create(['occurred_at' => '2026-12-18 12:00']);
-        $this->assertSame('due', $this->creditOf($soon)->credit_status); // due Dec 25
+        $this->assertSame('ok', $this->creditOf('2026-11-28 10:00')->credit_status);
+        $this->assertSame('due', $this->creditOf('2026-12-03 10:00')->credit_status);
+        $this->assertSame('due', $this->creditOf('2026-12-05 22:00')->credit_status);
+
+        $late = $this->creditOf('2026-12-06 09:00');
+        $this->assertSame('late', $late->credit_status);
+        $this->assertSame(1, $late->days_late);
+        $this->assertFalse($late->blocked);
+
+        $blocked = $this->creditOf('2027-01-06 09:00');
+        $this->assertSame('blocked', $blocked->credit_status);
+        $this->assertTrue($blocked->blocked);
+        $this->assertSame('Bloqué · 32 j de retard', CreditStatus::label($blocked));
     }
 
-    public function test_settled_customer_has_no_due_date(): void
+    public function test_payments_clear_the_oldest_month_first_and_remember_partial_payments(): void
     {
-        $customer = $this->customer();
-        Transaction::factory()->for($customer)->credit('40.00')->create(['occurred_at' => '2026-01-01 12:00']);
-        Transaction::factory()->for($customer)->payment('40.00')->create(['occurred_at' => '2026-02-01 12:00']);
+        $this->credit('200.00', '2026-10-05 10:00');
+        $this->credit('100.00', '2026-10-20 10:00');
+        $this->credit('150.00', '2026-11-12 10:00');
+        $this->payment('120.00', '2026-11-15 18:00');
+        $this->payment('180.00', '2026-12-15 18:00'); // October is now paid, 10 days late
 
-        $customer = $this->creditOf($customer);
-        $this->assertSame('settled', $customer->credit_status);
-        $this->assertNull($customer->due_at);
+        $months = CreditCycle::months(Transaction::query()->where('customer_id', $this->customer->id)->get());
+
+        $this->assertSame(['2026-10', '2026-11'], $months->keys()->all());
+        $this->assertSame(0, $months['2026-10']['left']);
+        $this->assertSame('2026-12-15', $months['2026-10']['paid_at']->toDateString());
+        $this->assertCount(2, $months['2026-10']['payments']);
+        $this->assertSame(15000, $months['2026-11']['left']);
+        $this->assertNull($months['2026-11']['paid_at']);
+
+        // November still owed after Dec 5: late, but not blocked yet
+        $state = $this->creditOf('2026-12-20 10:00');
+        $this->assertSame('late', $state->credit_status);
+        $this->assertSame('2026-12-05', $state->due_at->toDateString());
     }
 
-    public function test_cashier_is_stopped_at_the_credit_limit(): void
+    public function test_blocked_client_can_pay_but_not_take_credit(): void
     {
-        $customer = $this->customer(['credit_limit' => '500.00']);
-        Transaction::factory()->for($customer)->credit('450.00')->create(['occurred_at' => now()]);
-        $cashier = User::factory()->for($this->shop)->cashier()->create();
+        $this->credit('300.00', '2026-10-10 10:00');
+        Carbon::setTestNow('2026-12-10 10:00');
 
-        $this->actingAs($cashier)->post(route('customers.transactions.store', $customer), [
-            'type' => 'credit', 'amount' => '100', 'date' => '2026-12-23', 'over_limit' => '1',
+        $this->post(route('customers.transactions.store', $this->customer), [
+            'type' => 'credit', 'amount' => '50', 'date' => '2026-12-10',
         ])->assertSessionHasErrors('amount');
 
-        $this->assertSame('450.00', number_format((float) $customer->balance(), 2, '.', ''));
-
-        // a payment is never blocked
-        $this->actingAs($cashier)->post(route('customers.transactions.store', $customer), [
-            'type' => 'payment', 'amount' => '100', 'date' => '2026-12-23',
+        $this->post(route('customers.transactions.store', $this->customer), [
+            'type' => 'payment', 'amount' => '100', 'date' => '2026-12-10',
         ])->assertSessionHasNoErrors();
+
+        $this->get(route('customers.show', $this->customer))->assertSee('Crédit bloqué')->assertSee('Débloquer');
+        $this->assertSame(1, $this->customer->transactions()->where('type', 'credit')->count());
     }
 
-    public function test_owner_can_go_over_the_limit_on_purpose(): void
+    public function test_owner_can_unlock_until_the_end_of_the_month_and_it_is_logged(): void
     {
-        $customer = $this->customer(['credit_limit' => '500.00']);
-        Transaction::factory()->for($customer)->credit('450.00')->create(['occurred_at' => now()]);
+        $this->credit('300.00', '2026-10-10 10:00');
+        Carbon::setTestNow('2026-12-10 10:00');
 
-        $this->post(route('customers.transactions.store', $customer), [
-            'type' => 'credit', 'amount' => '100', 'date' => '2026-12-23',
+        $this->post(route('customers.unlock', $this->customer))->assertRedirect();
+        $this->assertSame('2026-12-31', $this->customer->fresh()->credit_unlocked_until->toDateString());
+        $this->assertDatabaseHas('activity_logs', ['action' => 'unlocked', 'subject_id' => $this->customer->id]);
+        $this->assertSame('a débloqué le crédit de Nadia Bennani', ActivityLog::latest('id')->first()->description());
+
+        $this->post(route('customers.transactions.store', $this->customer), [
+            'type' => 'credit', 'amount' => '50', 'date' => '2026-12-10',
+        ])->assertSessionHasNoErrors();
+
+        // still late, so it stays in the reminders
+        $this->assertSame('late', $this->creditOf('2026-12-10 11:00')->credit_status);
+        // January: the unlock is over
+        $this->assertTrue($this->creditOf('2027-01-02 10:00')->blocked);
+    }
+
+    public function test_cashier_cannot_unlock(): void
+    {
+        $cashier = User::factory()->cashier()->for($this->owner->shop)->create();
+
+        $this->actingAs($cashier)->post(route('customers.unlock', $this->customer))->assertForbidden();
+    }
+
+    public function test_no_advance_a_payment_cannot_be_more_than_the_debt(): void
+    {
+        $this->post(route('customers.transactions.store', $this->customer), [
+            'type' => 'payment', 'amount' => '10', 'date' => now()->toDateString(),
         ])->assertSessionHasErrors('amount');
 
-        $this->post(route('customers.transactions.store', $customer), [
-            'type' => 'credit', 'amount' => '100', 'date' => '2026-12-23', 'over_limit' => '1',
+        $this->credit('80.00', now()->subHour()->toDateTimeString());
+
+        $this->post(route('customers.transactions.store', $this->customer), [
+            'type' => 'payment', 'amount' => '80,01', 'date' => now()->toDateString(),
+        ])->assertSessionHasErrors('amount');
+
+        $this->post(route('customers.transactions.store', $this->customer), [
+            'type' => 'payment', 'amount' => '80', 'date' => now()->toDateString(),
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame('over_limit', $this->creditOf($customer)->credit_status);
-        $this->get(route('customers.index', ['status' => 'over_limit']))->assertSee($customer->name);
+        $this->assertSame('0.00', number_format($this->customer->fresh()->balance(), 2));
     }
 
-    public function test_customer_form_saves_term_limit_and_consent_date(): void
+    public function test_editing_a_payment_above_the_debt_or_deleting_a_paid_credit_is_refused(): void
+    {
+        $this->credit('100.00', now()->subDay()->toDateTimeString());
+        $this->payment('60.00', now()->subHour()->toDateTimeString());
+        $payment = $this->customer->transactions()->where('type', 'payment')->first();
+        $credit = $this->customer->transactions()->where('type', 'credit')->first();
+
+        $this->put(route('transactions.update', $payment), [
+            'type' => 'payment', 'amount' => '150', 'date' => $payment->occurred_at->toDateString(),
+        ])->assertSessionHasErrors('amount');
+
+        $this->delete(route('transactions.destroy', $credit))->assertSessionHasErrors('amount');
+        $this->assertNotSoftDeleted($credit);
+    }
+
+    public function test_new_client_form_saves_first_last_name_phone_and_address(): void
     {
         $this->post(route('customers.store'), [
-            'name' => 'Nadia B.', 'phone' => '0612345678',
-            'payment_term' => 'eom', 'credit_limit' => '2 000,50', 'whatsapp_consent' => '1',
-        ])->assertSessionHasNoErrors();
+            'first_name' => '  Fatima ', 'last_name' => 'Zahra  Alaoui', 'phone' => '06 61 22 33 44',
+            'address' => 'Hay Salam,  rue 12', 'whatsapp_consent' => '1',
+        ])->assertRedirect();
 
-        $customer = Customer::where('name', 'Nadia B.')->firstOrFail();
-        $this->assertSame(PaymentTerm::EndOfMonth, $customer->payment_term);
-        $this->assertSame('2000.50', $customer->credit_limit);
-        $this->assertTrue($customer->whatsapp_consent_at->equalTo(now()));
+        $this->assertDatabaseHas('customers', [
+            'first_name' => 'Fatima', 'last_name' => 'Zahra Alaoui', 'name' => 'Fatima Zahra Alaoui',
+            'phone' => '212661223344', 'address' => 'Hay Salam, rue 12',
+        ]);
 
-        // editing later keeps the first consent date; unticking removes it
-        Carbon::setTestNow('2026-12-30 09:00:00');
-        $this->put(route('customers.update', $customer), ['name' => 'Nadia B.', 'phone' => '0612345678', 'whatsapp_consent' => '1']);
-        $this->assertSame('2026-12-23', $customer->fresh()->whatsapp_consent_at->toDateString());
-        $this->assertNull($customer->fresh()->credit_limit);
-
-        $this->put(route('customers.update', $customer), ['name' => 'Nadia B.', 'phone' => '0612345678', 'whatsapp_consent' => '0']);
-        $this->assertNull($customer->fresh()->whatsapp_consent_at);
+        $this->post(route('customers.store'), ['first_name' => 'Omar', 'last_name' => 'B.'])
+            ->assertSessionHasErrors('phone');
     }
 
-    public function test_owner_sets_the_shop_default_term(): void
+    public function test_sign_up_asks_the_shop_type(): void
     {
-        $this->put(route('settings.profile'), [
-            'name' => $this->owner->name, 'email' => $this->owner->email, 'locale' => 'fr',
-            'shop_name' => 'Pharmacie Test', 'default_payment_term' => '15',
-        ])->assertSessionHasNoErrors();
+        auth()->logout();
 
-        $this->assertSame(PaymentTerm::Days15, $this->shop->fresh()->default_payment_term);
+        $this->get(route('register'))->assertSee('Épicerie (hanout)')->assertSee('Aluminium / menuiserie');
+
+        $this->post(route('register'), [
+            'name' => 'Said', 'shop_name' => 'Alu Said', 'business_type' => 'aluminium',
+            'email' => 'said@example.test', 'password' => 'Password123!', 'password_confirmation' => 'Password123!',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('shops', ['name' => 'Alu Said', 'business_type' => 'aluminium']);
     }
 }

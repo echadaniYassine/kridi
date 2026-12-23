@@ -30,6 +30,7 @@ class CreateNewUser implements CreatesNewUsers
         Validator::make($input, [
             'name' => ['required', 'string', 'max:255'],
             'shop_name' => ['required', 'string', 'max:120'],
+            'business_type' => ['required', Rule::enum(BusinessType::class)],
             'email' => [
                 'required',
                 'string',
@@ -48,7 +49,7 @@ class CreateNewUser implements CreatesNewUsers
         return DB::transaction(function () use ($input, $locale) {
             $shop = Shop::create([
                 'name' => $input['shop_name'],
-                'business_type' => BusinessType::Other,
+                'business_type' => BusinessType::from($input['business_type']),
             ]);
 
             $user = new User([

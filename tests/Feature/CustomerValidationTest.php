@@ -16,11 +16,11 @@ class CustomerValidationTest extends TestCase
         $me = User::factory()->create();
 
         $this->actingAs($me)
-            ->post(route('customers.store'), ['name' => '   ', 'phone' => 'abc'])
-            ->assertSessionHasErrors(['name']);
+            ->post(route('customers.store'), ['first_name' => '   ', 'last_name' => '', 'phone' => 'abc'])
+            ->assertSessionHasErrors(['first_name', 'last_name', 'phone']);
 
         $this->actingAs($me)
-            ->post(route('customers.store'), ['name' => 'Omar', 'phone' => '12'])
+            ->post(route('customers.store'), ['first_name' => 'Omar', 'last_name' => 'Test', 'phone' => '12'])
             ->assertSessionHasErrors(['phone']);
 
         $this->assertDatabaseCount('customers', 0);
@@ -33,7 +33,7 @@ class CustomerValidationTest extends TestCase
 
         // typed differently, but it is the same number
         $this->actingAs($me)
-            ->post(route('customers.store'), ['name' => 'Doublon', 'phone' => '+212 6 12 34 56 78'])
+            ->post(route('customers.store'), ['first_name' => 'Doublon', 'last_name' => 'Test', 'phone' => '+212 6 12 34 56 78'])
             ->assertSessionHasErrors('phone');
     }
 
@@ -43,7 +43,7 @@ class CustomerValidationTest extends TestCase
         $me = User::factory()->create();
 
         $this->actingAs($me)
-            ->post(route('customers.store'), ['name' => 'Fatima', 'phone' => '06 12 34 56 78'])
+            ->post(route('customers.store'), ['first_name' => 'Fatima', 'last_name' => 'Test', 'phone' => '06 12 34 56 78'])
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseCount('customers', 2);
@@ -55,7 +55,7 @@ class CustomerValidationTest extends TestCase
         $customer = Customer::factory()->for($me->shop)->create(['phone' => '212612345678']);
 
         $this->actingAs($me)
-            ->put(route('customers.update', $customer), ['name' => 'Nouveau Nom', 'phone' => '0612345678'])
+            ->put(route('customers.update', $customer), ['first_name' => 'Nouveau', 'last_name' => 'Nom', 'phone' => '0612345678'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame('Nouveau Nom', $customer->fresh()->name);

@@ -2,103 +2,71 @@
 
 namespace App\Support;
 
-use App\Enums\TransactionType;
 use App\Models\Customer;
 use App\Models\Transaction;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Who is late, by how many days, and who is over their limit.
+ * Puts today's credit state on a list of customers, with one query for all of them.
+ * The rules themselves live in CreditCycle.
  *
- * Payments pay back the oldest credits first. So the money still owed is made of the
- * most recent credits, and the oldest of those decides the due date.
- * Needs `balance` on each customer (Customer::withBalance()).
+ * Adds to each customer: credit_status (settled|ok|due|late|blocked), due_at, days_late,
+ * blocked (true when new credit is refused right now).
  */
 class CreditStatus
 {
-    public const SOON_DAYS = 3;
+    public const FILTERS = ['late', 'due', 'blocked'];
 
     /** @param  Collection<int, Customer>  $customers */
     public static function apply(Collection $customers): Collection
     {
-        $owing = $customers->filter(fn (Customer $c) => (float) $c->balance > 0);
+        $owing = $customers->filter(fn (Customer $c) => ! array_key_exists('balance', $c->getAttributes()) || (float) $c->balance > 0);
 
-        // one query for every customer on the page: their credits, newest first
-        $credits = $owing->isEmpty() ? collect() : Transaction::query()
+        $operations = $owing->isEmpty() ? collect() : Transaction::query()
             ->whereIn('customer_id', $owing->pluck('id'))
-            ->where('type', TransactionType::Credit)
-            ->orderByDesc('occurred_at')->orderByDesc('id')
             ->toBase()
-            ->get(['customer_id', 'amount', 'occurred_at'])
+            ->get(['id', 'customer_id', 'type', 'amount', 'occurred_at'])
             ->groupBy('customer_id');
 
-        return $customers->each(function (Customer $customer) use ($credits) {
-            self::fill($customer, $credits->get($customer->id, collect()));
+        return $customers->each(function (Customer $customer) use ($operations) {
+            self::fill($customer, CreditCycle::months($operations->get($customer->id, collect())));
         });
     }
 
     public static function forOne(Customer $customer): Customer
     {
-        if (! isset($customer->balance)) {
+        if (! array_key_exists('balance', $customer->getAttributes())) {
             $customer->balance = $customer->balance();
         }
 
         return self::apply(collect([$customer]))->first();
     }
 
-    private static function fill(Customer $customer, Collection $credits): void
+    private static function fill(Customer $customer, Collection $months): void
     {
-        $balance = (int) round((float) $customer->balance * 100);
-        $customer->due_at = null;
-        $customer->days_late = 0;
-        $customer->credit_status = $balance > 0 ? 'ok' : 'settled';
+        $state = CreditCycle::state($months);
 
-        $limit = $customer->credit_limit !== null ? (float) $customer->credit_limit : null;
-        $customer->limit_used = $limit && $limit > 0 ? round($balance / 100 / $limit * 100) : null;
-
-        if ($balance > 0) {
-            // walk back from the newest credit until the unpaid amount is covered
-            $left = $balance;
-            $oldestUnpaid = null;
-            foreach ($credits as $credit) {
-                $oldestUnpaid = Carbon::parse($credit->occurred_at);
-                $left -= (int) round((float) $credit->amount * 100);
-                if ($left <= 0) {
-                    break;
-                }
-            }
-
-            if ($oldestUnpaid) {
-                $customer->due_at = $customer->term()->dueDate($oldestUnpaid);
-                $today = today();
-
-                if ($customer->due_at->lt($today)) {
-                    $customer->credit_status = 'late';
-                    $customer->days_late = (int) $customer->due_at->diffInDays($today);
-                } elseif ($customer->due_at->lte($today->copy()->addDays(self::SOON_DAYS))) {
-                    $customer->credit_status = 'due';
-                }
-            }
-        }
-
-        // being over the limit matters more than an upcoming due date (but less than being late)
-        $customer->over_limit = $customer->limit_used !== null && $customer->limit_used > 100;
-        if ($customer->over_limit && $customer->credit_status !== 'late') {
-            $customer->credit_status = 'over_limit';
-        }
+        $customer->credit_months = $months;
+        $customer->due_at = $state['due_at'];
+        $customer->days_late = $state['days_late'];
+        $customer->blocked = $state['status'] === 'blocked' && ! $customer->isUnlocked();
+        // a client the owner unlocked by hand still shows as late, so reminders keep going
+        $customer->credit_status = $state['status'] === 'blocked' && ! $customer->blocked ? 'late' : $state['status'];
     }
 
-    /** Does this customer belong under the "late", "due" or "over_limit" filter? */
+    /** Is this customer listed under the "late", "due" or "blocked" filter? Blocked clients are late too. */
     public static function matches(Customer $customer, string $filter): bool
     {
-        return $filter === 'over_limit' ? (bool) $customer->over_limit : $customer->credit_status === $filter;
+        return match ($filter) {
+            'late' => in_array($customer->credit_status, ['late', 'blocked'], true),
+            default => $customer->credit_status === $filter,
+        };
     }
 
     /** @return array<string, int> */
     public static function counts(Collection $customers): array
     {
-        return collect(['late', 'due', 'over_limit'])
+        return collect(self::FILTERS)
             ->mapWithKeys(fn ($f) => [$f => $customers->filter(fn (Customer $c) => self::matches($c, $f))->count()])
             ->all();
     }
@@ -106,9 +74,9 @@ class CreditStatus
     public static function label(Customer $customer): string
     {
         return match ($customer->credit_status) {
+            'blocked' => __('Bloqué · :days j de retard', ['days' => $customer->days_late]),
             'late' => __('En retard de :days j', ['days' => $customer->days_late]),
-            'due' => $customer->due_at->isToday() ? __('Échéance aujourd’hui') : __('Échéance le :date', ['date' => $customer->due_at->translatedFormat('j M')]),
-            'over_limit' => __('Plafond dépassé'),
+            'due' => __('À payer avant le :date', ['date' => $customer->due_at->translatedFormat('j M')]),
             'ok' => __('À jour'),
             default => __('Soldé'),
         };
@@ -117,10 +85,9 @@ class CreditStatus
     public static function tone(Customer $customer): string
     {
         return match ($customer->credit_status) {
-            'late', 'over_limit' => 'text-late',
+            'late', 'blocked' => 'text-late',
             'due' => 'text-debt',
-            'ok', 'settled' => 'text-pay',
-            default => 'text-muted',
+            default => 'text-pay',
         };
     }
 }

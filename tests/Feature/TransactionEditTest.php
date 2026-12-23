@@ -60,16 +60,16 @@ class TransactionEditTest extends TestCase
         $this->assertSame('100.00', $customer->balance());
     }
 
-    public function test_an_overpayment_gives_a_negative_balance(): void
+    public function test_an_overpayment_is_refused_no_advance(): void
     {
         $me = User::factory()->create();
         $customer = Customer::factory()->for($me->shop)->create();
-        Transaction::factory()->for($customer)->credit('30.00')->create();
-        Transaction::factory()->for($customer)->payment('50.00')->create();
+        Transaction::factory()->for($customer)->credit('30.00')->create(['occurred_at' => now()->subHour()]);
 
-        $this->actingAs($me);
+        $this->actingAs($me)->post(route('customers.transactions.store', $customer), [
+            'type' => 'payment', 'amount' => '50', 'date' => now()->toDateString(),
+        ])->assertSessionHasErrors('amount');
 
-        $this->assertSame('-20.00', $customer->balance());
-        $this->get(route('customers.index'))->assertSee('avance');
+        $this->assertSame('30.00', $customer->balance());
     }
 }

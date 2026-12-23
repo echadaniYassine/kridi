@@ -18,6 +18,7 @@ class ShopTeamTest extends TestCase
         $this->post(route('register'), [
             'name' => 'Yassine',
             'shop_name' => 'Pharmacie Test',
+            'business_type' => 'pharmacy',
             'email' => 'owner@example.test',
             'password' => 'Kridi-Test-2026',
             'password_confirmation' => 'Kridi-Test-2026',

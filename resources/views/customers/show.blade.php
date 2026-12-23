@@ -27,6 +27,9 @@
             @if ($customer->phone)
                 <a href="tel:+{{ $customer->phone }}" class="text-sm text-muted" dir="ltr">{{ $customer->phone_display }}</a>
             @endif
+            @if ($customer->address)
+                <span class="truncate text-sm text-muted">{{ $customer->address }}</span>
+            @endif
         </div>
     </div>
 
@@ -44,31 +47,41 @@
                 <span class="text-muted">{{ __('Statut') }}</span>
                 <span class="rounded-full bg-chip px-2.5 py-1 text-xs font-bold {{ CreditStatus::tone($customer) }}">{{ CreditStatus::label($customer) }}</span>
             </div>
-            <div class="flex items-center justify-between gap-3">
-                <span class="shrink-0 text-muted">{{ __('Délai') }}</span>
-                <span class="text-end font-medium">{{ $customer->term()->label() }}@if ($customer->due_at) · {{ __('échéance :date', ['date' => $customer->due_at->translatedFormat('j M Y')]) }}@endif</span>
-            </div>
-            <div class="flex flex-col gap-1.5">
+            @if ($customer->due_at)
                 <div class="flex items-center justify-between gap-3">
-                    <span class="text-muted">{{ __('Plafond') }}</span>
-                    <span class="font-medium tabular-nums" dir="ltr">
-                        @if ($customer->credit_limit !== null)
-                            {{ Money::format($customer->credit_limit) }} {{ __('DH') }} · {{ $customer->limit_used }} %
-                        @else
-                            <span dir="auto">{{ __('Sans plafond') }}</span>
-                        @endif
-                    </span>
+                    <span class="shrink-0 text-muted">{{ CreditStatus::matches($customer, 'late') ? __('Date limite dépassée') : __('À payer avant') }}</span>
+                    <span class="text-end font-medium">{{ $customer->due_at->translatedFormat('j M Y') }}</span>
                 </div>
-                @if ($customer->limit_used !== null)
-                    <span class="h-1.5 overflow-hidden rounded-full bg-chip">
-                        <span class="block h-full rounded-full {{ $customer->limit_used > 100 ? 'bg-late' : ($customer->limit_used >= 80 ? 'bg-debt' : 'bg-accent') }}" style="width: {{ min(100, $customer->limit_used) }}%"></span>
-                    </span>
-                @endif
-            </div>
+            @endif
+            {{-- Month by month: what is still owed (payments clear the oldest month first) --}}
+            @foreach ($customer->credit_months->filter(fn ($m) => $m['left'] > 0) as $month)
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-muted">{{ ucfirst($month['month']->translatedFormat('F Y')) }}</span>
+                    <span class="font-medium tabular-nums" dir="ltr">{{ Money::format($month['left'] / 100) }} <span class="text-muted">/ {{ Money::format($month['credit'] / 100) }}</span></span>
+                </div>
+            @endforeach
         </div>
     </section>
 
+    @if ($customer->blocked)
+        <div class="flex flex-col gap-2 rounded-2xl border border-late/40 bg-late/10 p-4 text-sm">
+            <span class="font-bold text-late">{{ __('Crédit bloqué') }}</span>
+            <span>{{ __('Un mois reste impayé après la marge du mois suivant. Ce client peut seulement payer.') }}</span>
+            @if (auth()->user()->isOwner())
+                <form method="POST" action="{{ route('customers.unlock', $customer) }}">
+                    @csrf
+                    <button type="submit" class="font-semibold text-accent hover:underline">{{ __('Débloquer jusqu’à la fin du mois') }}</button>
+                </form>
+            @endif
+        </div>
+    @elseif ($customer->isUnlocked())
+        <p class="rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-muted">
+            {{ __('Débloqué par le propriétaire jusqu’au :date.', ['date' => $customer->credit_unlocked_until->translatedFormat('j M')]) }}
+        </p>
+    @endif
+
     <div class="grid grid-cols-2 gap-2.5">
+        @if (! $customer->blocked)
         @can('create', [Transaction::class, TransactionType::Credit])
         <a href="{{ route('customers.transactions.create', [$customer, 'type' => 'credit']) }}"
             class="flex h-13 items-center justify-center gap-2 rounded-2xl bg-accent font-bold text-on-accent transition-opacity hover:opacity-90">
@@ -76,9 +89,10 @@
             {{ __('Crédit') }}
         </a>
         @endcan
+        @endif
         @can('create', [Transaction::class, TransactionType::Payment])
         <a href="{{ route('customers.transactions.create', [$customer, 'type' => 'payment']) }}"
-            class="flex h-13 items-center justify-center gap-2 rounded-2xl border border-line bg-surface font-bold">
+            class="{{ $customer->blocked ? 'col-span-2' : '' }} flex h-13 items-center justify-center gap-2 rounded-2xl border border-line bg-surface font-bold">
             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
             {{ __('Paiement') }}
         </a>
@@ -171,21 +185,6 @@
             {{ __('Ajoutez un téléphone pour envoyer un rappel WhatsApp') }}
         </a>
     @endif
-
-    {{-- Cheques and other guarantees left by this customer --}}
-    <section class="card flex flex-col overflow-hidden">
-        <header class="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
-            <span class="font-bold">{{ __('Garanties') }}</span>
-            @if (auth()->user()->hasPermission(\App\Enums\Permission::TakePayment))
-                <a href="{{ route('customers.guarantees.create', $customer) }}" class="text-sm font-semibold text-accent hover:underline">+ {{ __('Ajouter un chèque') }}</a>
-            @endif
-        </header>
-        @forelse ($guarantees as $guarantee)
-            <x-guarantees.row :guarantee="$guarantee" />
-        @empty
-            <p class="px-4 pb-4 text-sm text-muted">{{ __('Aucun chèque ni garantie.') }}</p>
-        @endforelse
-    </section>
 
     @if ($customer->note)
         <p class="card p-4 text-sm text-muted">{{ $customer->note }}</p>

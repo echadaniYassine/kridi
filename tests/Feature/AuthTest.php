@@ -15,6 +15,7 @@ class AuthTest extends TestCase
         return array_merge([
             'name' => 'Yassine',
             'shop_name' => 'Hanout Test',
+            'business_type' => 'grocery',
             'email' => 'owner@example.test',
             'password' => 'Kridi-Test-2026',
             'password_confirmation' => 'Kridi-Test-2026',

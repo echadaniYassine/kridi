@@ -6,7 +6,6 @@
         'customers' => 'M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 9M22 21a7 7 0 0 0-4-6.3',
         'new' => 'M12 8v8M8 12h8M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',
         'team' => 'M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6zM9 12l2 2 4-4',
-        'guarantees' => 'M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM6 15h6M15 11h3',
         'reminders' => 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0',
         'settings' => 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1',
     ];
@@ -25,7 +24,6 @@
         'customers' => ['route' => 'customers.index', 'label' => __('Clients')],
         'new' => ['route' => 'customers.create', 'label' => __('Nouveau client')],
         'reminders' => ['route' => 'reminders.index', 'label' => __('Relances')],
-        'guarantees' => ['route' => 'guarantees.index', 'label' => __('Chèques')],
     ];
     if (auth()->user()->can('manage-team')) {
         $side['team'] = ['route' => 'team.index', 'label' => __('Équipe')];
@@ -37,8 +35,6 @@
     $badge = \App\Support\ReminderQueue::badge($user->shop_id);
     $badges = [
         'reminders' => $badge,
-        'guarantees' => \App\Models\Guarantee::query()->where('status', 'pending')->whereNotNull('due_date')
-            ->whereDate('due_date', '<=', today()->addDays(\App\Models\Guarantee::DUE_SOON_DAYS))->count(),
     ];
 @endphp
 

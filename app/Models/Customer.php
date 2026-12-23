@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\PaymentTerm;
 use App\Enums\TransactionType;
 use App\Models\Concerns\BelongsToShop;
 use App\Models\Concerns\RecordsActivity;
@@ -18,7 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['name', 'phone', 'note', 'payment_term', 'credit_limit'])]
+#[Fillable(['first_name', 'last_name', 'phone', 'address', 'note'])]
 class Customer extends Model
 {
     /** @use HasFactory<CustomerFactory> */
@@ -27,18 +26,34 @@ class Customer extends Model
     protected function casts(): array
     {
         return [
-            'payment_term' => PaymentTerm::class,
-            'credit_limit' => 'decimal:2',
+            'credit_unlocked_until' => 'date',
             'whatsapp_consent_at' => 'datetime',
             'last_reminded_at' => 'datetime', // from withMax('reminders as last_reminded_at')
             'share_token_created_at' => 'datetime',
         ];
     }
 
-    /** The customer's own term, or the shop's default. */
-    public function term(): PaymentTerm
+    protected static function booted(): void
     {
-        return $this->payment_term ?? $this->shop?->default_payment_term ?? PaymentTerm::Days30;
+        // `name` keeps the full name, so search, lists and PDFs keep working with one column
+        static::saving(function (Customer $customer) {
+            // code that only sets `name` (imports, old tests): split it the same way the migration did
+            $onlyName = $customer->isDirty('name') && ! $customer->isDirty(['first_name', 'last_name']);
+            if (($onlyName || trim((string) $customer->first_name) === '') && trim((string) $customer->name) !== '') {
+                $parts = preg_split('/\s+/u', trim($customer->name), 2);
+                $customer->first_name = $parts[0];
+                $customer->last_name = $parts[1] ?? null;
+            }
+            $customer->first_name = trim((string) $customer->first_name);
+            $customer->last_name = trim((string) $customer->last_name) ?: null;
+            $customer->name = trim($customer->first_name.' '.$customer->last_name);
+        });
+    }
+
+    /** The owner let this blocked client take credit again, and it still holds today. */
+    public function isUnlocked(): bool
+    {
+        return $this->credit_unlocked_until !== null && $this->credit_unlocked_until->gte(today());
     }
 
     /** A statement link works for this many days, then the shop sends a new one. */
@@ -63,11 +78,6 @@ class Customer extends Model
     public function hasConsent(): bool
     {
         return $this->whatsapp_consent_at !== null;
-    }
-
-    public function guarantees(): HasMany
-    {
-        return $this->hasMany(Guarantee::class);
     }
 
     public function reminders(): HasMany

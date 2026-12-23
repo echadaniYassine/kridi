@@ -13,15 +13,13 @@ use Illuminate\View\View;
 
 class CustomerController extends Controller
 {
-    public const FILTERS = ['late', 'due', 'over_limit'];
-
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('q'));
         $digits = preg_replace('/\D+/', '', $search);
         $sort = in_array($request->query('sort'), ['name', 'recent'], true) ? $request->query('sort') : 'debt';
 
-        $status = in_array($request->query('status'), self::FILTERS, true) ? $request->query('status') : null;
+        $status = in_array($request->query('status'), CreditStatus::FILTERS, true) ? $request->query('status') : null;
 
         $query = Customer::query()
             ->withBalance()
@@ -69,8 +67,9 @@ class CustomerController extends Controller
 
     public function store(CustomerRequest $request): RedirectResponse
     {
-        $customer = new Customer($request->payload());
-        $customer->whatsapp_consent_at = $request->payload()['whatsapp_consent_at'];
+        $data = $request->payload();
+        $customer = new Customer($data);
+        $customer->whatsapp_consent_at = $data['whatsapp_consent_at'];
         $customer->save();
 
         return redirect()->route('customers.show', $customer)->with('status', __('Client ajouté.'));
@@ -96,7 +95,6 @@ class CustomerController extends Controller
                 'locale' => $locale,
                 'otherLocale' => $otherLocale,
             ],
-            'guarantees' => $customer->guarantees()->with('customer')->orderByRaw('status = ? desc', ['pending'])->latest()->get(),
             'lastReminder' => $customer->reminders()->with('user')->latest('created_at')->latest('id')->first(),
         ]);
     }
@@ -117,6 +115,18 @@ class CustomerController extends Controller
         $customer->update($data);
 
         return redirect()->route('customers.show', $customer)->with('status', __('Client modifié.'));
+    }
+
+    /** The owner lets a blocked client take credit again, until the end of this month. Logged. */
+    public function unlock(Request $request, Customer $customer): RedirectResponse
+    {
+        Gate::authorize('view', $customer);
+        abort_unless($request->user()->isOwner(), 403);
+
+        $customer->forceFill(['credit_unlocked_until' => today()->endOfMonth()->toDateString()])->saveQuietly();
+        $customer->logActivity('unlocked');
+
+        return back()->with('status', __('Crédit débloqué jusqu’à la fin du mois.'));
     }
 
     public function destroy(Customer $customer): RedirectResponse

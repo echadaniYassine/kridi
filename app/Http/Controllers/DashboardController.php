@@ -64,7 +64,7 @@ class DashboardController extends Controller
 
         // Money that is past its due date
         $late = CreditStatus::apply(Customer::query()->withBalance()->with('shop')->get())
-            ->where('credit_status', 'late');
+            ->filter(fn (Customer $c) => CreditStatus::matches($c, 'late'));
 
         $recent = Transaction::query()
             ->with(['customer', 'creator'])

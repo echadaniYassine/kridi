@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\PaymentTerm;
 use App\Models\Customer;
 use App\Support\Phone;
 use Illuminate\Foundation\Http\FormRequest;
@@ -17,13 +16,14 @@ class CustomerRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        // tidy the text: no double spaces, no spaces around; the phone keeps only its digits
+        $clean = fn ($value) => trim((string) preg_replace('/\s+/u', ' ', (string) $value));
+
         $this->merge([
-            'name' => trim((string) $this->input('name')),
+            'first_name' => $clean($this->input('first_name')),
+            'last_name' => $clean($this->input('last_name')),
+            'address' => $clean($this->input('address')),
             'phone' => Phone::normalize($this->input('phone')),
-            // "2 000,50" -> "2000.50"; empty means no limit
-            'credit_limit' => ($limit = str_replace([' ', "\u{00A0}", "\u{202F}"], '', (string) $this->input('credit_limit'))) === ''
-                ? null : str_replace(',', '.', $limit),
-            'payment_term' => $this->input('payment_term') ?: null,
         ]);
     }
 
@@ -33,9 +33,10 @@ class CustomerRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:120'],
+            'first_name' => ['required', 'string', 'max:60'],
+            'last_name' => ['required', 'string', 'max:60'],
             'phone' => [
-                'nullable',
+                'required',
                 'regex:/^\d{8,15}$/',
                 // the same phone can't be used twice in one shop (deleted customers don't count)
                 Rule::unique('customers', 'phone')
@@ -43,9 +44,8 @@ class CustomerRequest extends FormRequest
                     ->whereNull('deleted_at')
                     ->ignore($this->route('customer')),
             ],
+            'address' => ['nullable', 'string', 'max:255'],
             'note' => ['nullable', 'string', 'max:500'],
-            'payment_term' => ['nullable', Rule::enum(PaymentTerm::class)],
-            'credit_limit' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
             'whatsapp_consent' => ['boolean'],
         ];
     }
@@ -56,11 +56,11 @@ class CustomerRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'name' => __('nom'),
+            'first_name' => __('prénom'),
+            'last_name' => __('nom de famille'),
             'phone' => __('téléphone'),
+            'address' => __('adresse'),
             'note' => __('note'),
-            'payment_term' => __('délai de paiement'),
-            'credit_limit' => __('plafond de crédit'),
         ];
     }
 
@@ -71,7 +71,8 @@ class CustomerRequest extends FormRequest
      */
     public function payload(?Customer $existing = null): array
     {
-        $data = $this->safe()->only(['name', 'phone', 'note', 'payment_term', 'credit_limit']);
+        $data = $this->safe()->only(['first_name', 'last_name', 'phone', 'address', 'note']);
+        $data['address'] = $data['address'] ?: null;
         $data['whatsapp_consent_at'] = $this->boolean('whatsapp_consent')
             ? ($existing?->whatsapp_consent_at ?? now())
             : null;

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\PaymentTerm;
+use App\Enums\BusinessType;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,16 +25,16 @@ class SettingsController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'shop_name' => [Rule::requiredIf($user->isOwner()), 'nullable', 'string', 'max:120'],
-            'default_payment_term' => ['nullable', Rule::enum(PaymentTerm::class)],
+            'business_type' => ['nullable', Rule::enum(BusinessType::class)],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user)],
             'locale' => ['required', Rule::in(SetLocale::SUPPORTED)],
         ]);
 
-        $user->update(Arr::except($data, ['shop_name', 'default_payment_term']));
+        $user->update(Arr::except($data, ['shop_name', 'business_type']));
         if ($user->isOwner()) {
             $user->shop->update(array_filter([
                 'name' => $data['shop_name'],
-                'default_payment_term' => $data['default_payment_term'] ?? null,
+                'business_type' => $data['business_type'] ?? null,
             ]));
         }
         $request->session()->put('locale', $data['locale']);

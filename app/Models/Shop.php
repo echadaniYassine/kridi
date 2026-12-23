@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\BusinessType;
-use App\Enums\PaymentTerm;
 use App\Enums\Permission;
 use App\Enums\Role;
 use Database\Factories\ShopFactory;
@@ -14,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['name', 'business_type', 'default_payment_term', 'phone', 'address', 'ice'])]
+#[Fillable(['name', 'business_type', 'phone', 'address', 'ice'])]
 class Shop extends Model
 {
     /** @use HasFactory<ShopFactory> */
@@ -24,7 +23,6 @@ class Shop extends Model
     {
         return [
             'business_type' => BusinessType::class,
-            'default_payment_term' => PaymentTerm::class,
             'cashier_permissions' => 'array',
         ];
     }

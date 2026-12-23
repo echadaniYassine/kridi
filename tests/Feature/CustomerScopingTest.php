@@ -32,10 +32,10 @@ class CustomerScopingTest extends TestCase
 
         $this->actingAs($me)->get(route('customers.show', $theirs))->assertNotFound();
         $this->actingAs($me)->get(route('customers.edit', $theirs))->assertNotFound();
-        $this->actingAs($me)->put(route('customers.update', $theirs), ['name' => 'Hack'])->assertNotFound();
+        $this->actingAs($me)->put(route('customers.update', $theirs), ['first_name' => 'Hack', 'last_name' => 'X', 'phone' => '0612345678'])->assertNotFound();
         $this->actingAs($me)->delete(route('customers.destroy', $theirs))->assertNotFound();
 
-        $this->assertDatabaseMissing('customers', ['name' => 'Hack']);
+        $this->assertDatabaseMissing('customers', ['first_name' => 'Hack', 'last_name' => 'X', 'phone' => '0612345678']);
         $this->assertNotSoftDeleted($theirs);
     }
 
@@ -44,12 +44,13 @@ class CustomerScopingTest extends TestCase
         $me = User::factory()->create();
 
         $this->actingAs($me)
-            ->post(route('customers.store'), ['name' => 'Fatima', 'phone' => '06 12 34 56 78'])
+            ->post(route('customers.store'), ['first_name' => 'Fatima', 'last_name' => 'Test', 'phone' => '06 12 34 56 78'])
             ->assertRedirect();
 
         $this->assertDatabaseHas('customers', [
             'shop_id' => $me->shop_id,
-            'name' => 'Fatima',
+            'name' => 'Fatima Test',
+            'first_name' => 'Fatima',
             'phone' => '212612345678',
         ]);
     }

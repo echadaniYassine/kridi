@@ -37,7 +37,7 @@
     </form>
 
     {{-- Status filters --}}
-    @php($filters = ['' => __('Tous'), 'late' => __('En retard'), 'due' => __('Échéance proche'), 'over_limit' => __('Plafond dépassé')])
+    @php($filters = ['' => __('Tous'), 'late' => __('En retard'), 'due' => __('À payer avant le 5'), 'blocked' => __('Bloqués')])
     <nav class="-mt-2 flex gap-2 overflow-x-auto pb-1 text-sm" aria-label="{{ __('Filtrer') }}">
         @foreach ($filters as $key => $label)
             @php($on = ($status ?? '') === $key)
@@ -72,7 +72,7 @@
                         @php($balance = (float) $customer->balance)
                         <span class="flex shrink-0 flex-col items-end">
                             <span class="font-bold tabular-nums {{ $balance > 0 ? 'text-debt' : 'text-pay' }}" dir="ltr">{{ Money::format($balance) }} {{ __('DH') }}</span>
-                            <span class="text-xs {{ $balance > 0 ? CreditStatus::tone($customer) : 'text-muted' }}">{{ $balance > 0 ? CreditStatus::label($customer) : ($balance < 0 ? __('avance') : __('soldé')) }}</span>
+                            <span class="text-xs {{ $balance > 0 ? CreditStatus::tone($customer) : 'text-muted' }}">{{ $balance > 0 ? CreditStatus::label($customer) : __('soldé') }}</span>
                         </span>
                     </a>
                 </li>
@@ -88,7 +88,6 @@
                         <th scope="col" class="px-5 py-3 text-start">{{ __('Client') }}</th>
                         <th scope="col" class="px-3 py-3 text-start">{{ __('Téléphone') }}</th>
                         <th scope="col" class="px-3 py-3 text-end whitespace-nowrap">{{ __('Solde') }}</th>
-                        <th scope="col" class="px-3 py-3 text-start">{{ __('Plafond') }}</th>
                         <th scope="col" class="px-3 py-3 text-start">{{ __('Échéance') }}</th>
                         <th scope="col" class="px-3 py-3 text-start">{{ __('Statut') }}</th>
                         <th scope="col" class="hidden px-3 py-3 text-start 2xl:table-cell">{{ __('Dernière opération') }}</th>
@@ -108,24 +107,12 @@
                             </td>
                             <td class="px-3 py-3 whitespace-nowrap text-muted tabular-nums" dir="ltr">{{ $customer->phone_display ?: '—' }}</td>
                             <td class="px-3 py-3 text-end font-bold tabular-nums {{ $balance > 0 ? 'text-debt' : 'text-pay' }}" dir="ltr">{{ Money::format($balance) }}</td>
-                            <td class="px-3 py-3">
-                                @if ($customer->limit_used !== null)
-                                    <span class="flex items-center gap-2" title="{{ Money::format($customer->credit_limit) }} {{ __('DH') }}">
-                                        <span class="block h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-chip">
-                                            <span class="block h-full rounded-full {{ $customer->limit_used > 100 ? 'bg-late' : ($customer->limit_used >= 80 ? 'bg-debt' : 'bg-accent') }}" style="width: {{ min(100, max(0, $customer->limit_used)) }}%"></span>
-                                        </span>
-                                        <span class="text-xs whitespace-nowrap text-muted tabular-nums">{{ $customer->limit_used }} %</span>
-                                    </span>
-                                @else
-                                    <span class="text-muted">—</span>
-                                @endif
-                            </td>
-                            <td class="px-3 py-3 {{ $customer->credit_status === 'late' ? 'text-late' : 'text-muted' }}">
+                            <td class="px-3 py-3 {{ in_array($customer->credit_status, ['late', 'blocked'], true) ? 'text-late' : 'text-muted' }}">
                                 {{ $customer->due_at ? ($customer->due_at->isToday() ? __('Aujourd’hui') : $customer->due_at->translatedFormat('j M')) : '—' }}
                             </td>
                             <td class="px-3 py-3">
                                 <span class="rounded-full bg-chip px-2.5 py-1 text-xs font-bold whitespace-nowrap {{ $balance > 0 ? CreditStatus::tone($customer) : 'text-pay' }}">
-                                    {{ $balance > 0 ? CreditStatus::label($customer) : ($balance < 0 ? __('avance') : __('soldé')) }}
+                                    {{ $balance > 0 ? CreditStatus::label($customer) : __('soldé') }}
                                 </span>
                             </td>
                             <td class="hidden px-3 py-3 whitespace-nowrap text-muted 2xl:table-cell">

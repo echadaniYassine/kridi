@@ -6,6 +6,7 @@ use App\Enums\TransactionType;
 use App\Http\Requests\TransactionRequest;
 use App\Models\Customer;
 use App\Models\Transaction;
+use App\Support\CreditStatus;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,19 +41,16 @@ class TransactionController extends Controller
         $type = TransactionType::from($request->validated('type'));
         Gate::authorize('create', [Transaction::class, $type]);
 
-        // Credit limit: a cashier is stopped; the owner can go over it on purpose
-        if ($type === TransactionType::Credit && $customer->credit_limit !== null) {
-            $after = (float) $customer->balance() + (float) $request->validated('amount');
-            $limit = (float) $customer->credit_limit;
+        // A client who left a month unpaid past the next month's margin can only pay
+        if ($type === TransactionType::Credit && CreditStatus::forOne($customer)->blocked) {
+            throw ValidationException::withMessages([
+                'amount' => __('Client bloqué : il doit d’abord payer ses anciens mois.'),
+            ]);
+        }
 
-            if ($after > $limit && ! ($request->user()->isOwner() && $request->boolean('over_limit'))) {
-                throw ValidationException::withMessages([
-                    'amount' => __('Plafond dépassé : le solde serait de :after DH pour un plafond de :limit DH.', [
-                        'after' => Money::format($after),
-                        'limit' => Money::format($limit),
-                    ]),
-                ]);
-            }
+        // Credit comes first: a payment can never be more than what is owed (no advance)
+        if ($type === TransactionType::Payment) {
+            $this->refuseAdvance((float) $customer->balance(), (float) $request->validated('amount'));
         }
 
         $customer->transactions()->create($request->payload());
@@ -78,6 +76,14 @@ class TransactionController extends Controller
     {
         Gate::authorize('update', $transaction);
 
+        // the balance without this operation, then check the new amount against it
+        $base = (float) $transaction->customer->balance() - $transaction->signedAmount();
+        if (TransactionType::from($request->validated('type')) === TransactionType::Payment) {
+            $this->refuseAdvance($base, (float) $request->validated('amount'));
+        } elseif ($base + (float) $request->validated('amount') < -0.004) {
+            throw ValidationException::withMessages(['amount' => __('Le solde deviendrait négatif.')]);
+        }
+
         $transaction->update($request->payload($transaction));
 
         return redirect()->route('customers.show', $transaction->customer_id)->with('status', __('Opération modifiée.'));
@@ -87,8 +93,25 @@ class TransactionController extends Controller
     {
         Gate::authorize('delete', $transaction);
 
+        // removing a credit must not leave payments bigger than what was taken
+        if ($transaction->type === TransactionType::Credit
+            && (float) $transaction->customer->balance() - (float) $transaction->amount < -0.004) {
+            return back()->withErrors(['amount' => __('Supprimez d’abord le paiement : le solde deviendrait négatif.')]);
+        }
+
         $transaction->delete(); // soft delete: kept in the database, excluded from balances
 
         return redirect()->route('customers.show', $transaction->customer_id)->with('status', __('Opération supprimée.'));
+    }
+
+    private function refuseAdvance(float $balance, float $amount): void
+    {
+        if ($amount > round($balance, 2) + 0.004) {
+            throw ValidationException::withMessages([
+                'amount' => $balance <= 0
+                    ? __('Ce client ne doit rien. Pas d’avance : le crédit vient d’abord.')
+                    : __('Le paiement dépasse ce que le client doit (:balance DH).', ['balance' => Money::format($balance)]),
+            ]);
+        }
     }
 }

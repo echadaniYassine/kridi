@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\GuaranteeController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StatementController;
@@ -38,12 +37,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile');
     Route::get('/reminders', [ReminderController::class, 'index'])->name('reminders.index');
-    Route::get('/guarantees', [GuaranteeController::class, 'index'])->name('guarantees.index');
-    Route::get('/customers/{customer}/guarantees/create', [GuaranteeController::class, 'create'])->name('customers.guarantees.create');
-    Route::post('/customers/{customer}/guarantees', [GuaranteeController::class, 'store'])->name('customers.guarantees.store');
-    Route::get('/guarantees/{guarantee}/photo', [GuaranteeController::class, 'photo'])->name('guarantees.photo');
-    Route::patch('/guarantees/{guarantee}/status', [GuaranteeController::class, 'updateStatus'])->name('guarantees.status');
-    Route::delete('/guarantees/{guarantee}', [GuaranteeController::class, 'destroy'])->name('guarantees.destroy');
     Route::post('/customers/{customer}/remind', [ReminderController::class, 'store'])
         ->middleware('throttle:30,1')->name('customers.remind');
     Route::get('/team', [TeamController::class, 'index'])->name('team.index');
@@ -55,6 +48,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/team/permissions', [TeamController::class, 'updatePermissions'])->name('team.permissions');
     Route::put('/settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password');
     Route::resource('customers', CustomerController::class);
+    Route::post('customers/{customer}/unlock', [CustomerController::class, 'unlock'])->name('customers.unlock');
     Route::resource('customers.transactions', TransactionController::class)
         ->shallow()
         ->except(['index', 'show']);

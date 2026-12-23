@@ -5,8 +5,8 @@
 @php
     $other = $locale === 'ar' ? 'fr' : 'ar';
     $sections = [
-        ['key' => 'late', 'title' => __('À relancer aujourd’hui'), 'hint' => __('En retard ou au-dessus du plafond'), 'items' => $late],
-        ['key' => 'due', 'title' => __('Échéance dans les :days jours', ['days' => CreditStatus::SOON_DAYS]), 'hint' => __('Un petit rappel avant la date'), 'items' => $due],
+        ['key' => 'late', 'title' => __('À relancer aujourd’hui'), 'hint' => __('Le mois précédent n’est pas payé après le 5'), 'items' => $late],
+        ['key' => 'due', 'title' => __('À payer avant le 5'), 'hint' => __('Un petit rappel pendant la marge'), 'items' => $due],
     ];
 @endphp
 
@@ -23,13 +23,6 @@
         </div>
     </header>
 
-    @php($toCash = \App\Models\Guarantee::query()->where('status', 'pending')->whereNotNull('due_date')->whereDate('due_date', '<=', today()->addDays(\App\Models\Guarantee::DUE_SOON_DAYS))->count())
-    @if ($toCash > 0)
-        <a href="{{ route('guarantees.index') }}" class="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm hover:border-accent">
-            <span>{{ trans_choice(':count chèque à déposer cette semaine|:count chèques à déposer cette semaine', $toCash) }}</span>
-            <span class="font-semibold text-accent">{{ __('Voir') }} <span class="inline-block rtl:-scale-x-100" aria-hidden="true">→</span></span>
-        </a>
-    @endif
 
     @if ($noPhone > 0)
         <p class="rounded-xl border border-dashed border-line px-4 py-3 text-sm text-muted">
@@ -58,9 +51,6 @@
                                     <span class="truncate font-medium hover:underline">{{ $customer->name }}</span>
                                     <span class="flex flex-wrap items-center gap-x-2 text-xs text-muted">
                                         <span class="font-semibold {{ CreditStatus::tone($customer) }}">{{ CreditStatus::label($customer) }}</span>
-                                        @if ($customer->over_limit && $customer->credit_status === 'late')
-                                            <span class="font-semibold text-late">· {{ __('Plafond dépassé') }}</span>
-                                        @endif
                                         <span>· {{ $customer->last_reminded_at ? __('relancé :when', ['when' => $customer->last_reminded_at->diffForHumans()]) : __('jamais relancé') }}</span>
                                         @unless ($customer->hasConsent())
                                             <span class="text-debt">· {{ __('accord non enregistré') }}</span>

@@ -27,6 +27,12 @@ trait RecordsActivity
         static::deleted(fn (Model $model) => static::recordActivity($model, 'deleted'));
     }
 
+    /** A log line for something that is not a plain create/update/delete (e.g. "unlocked"). */
+    public function logActivity(string $action): void
+    {
+        static::recordActivity($this, $action);
+    }
+
     protected static function recordActivity(Model $model, string $action): void
     {
         if ($model instanceof Transaction) {
