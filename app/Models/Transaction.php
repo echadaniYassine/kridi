@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\TransactionType;
 use App\Models\Concerns\BelongsToShop;
+use App\Models\Concerns\RecordsActivity;
 use Database\Factories\TransactionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Auth;
 class Transaction extends Model
 {
     /** @use HasFactory<TransactionFactory> */
-    use BelongsToShop, HasFactory, SoftDeletes;
+    use BelongsToShop, HasFactory, RecordsActivity, SoftDeletes;
 
     protected function casts(): array
     {

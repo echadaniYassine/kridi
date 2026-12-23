@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BusinessType;
+use App\Enums\Permission;
 use App\Enums\Role;
 use Database\Factories\ShopFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -24,6 +25,14 @@ class Shop extends Model
             'business_type' => BusinessType::class,
             'cashier_permissions' => 'array',
         ];
+    }
+
+    /** What cashiers of this shop may do (owner's choice, safe defaults otherwise). */
+    public function cashierCan(Permission $permission): bool
+    {
+        $saved = $this->cashier_permissions ?? [];
+
+        return (bool) ($saved[$permission->value] ?? Permission::cashierDefaults()[$permission->value]);
     }
 
     public function users(): HasMany

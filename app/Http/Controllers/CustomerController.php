@@ -21,16 +21,16 @@ class CustomerController extends Controller
             ->withBalance()
             ->when($search !== '', function ($query) use ($search, $digits) {
                 $query->where(function ($where) use ($search, $digits) {
-                    $where->where('name', 'like', '%' . $search . '%');
+                    $where->where('name', 'like', '%'.$search.'%');
 
                     if ($digits !== '') {
                         // "0612" also finds 212612...
-                        $where->orWhere('phone', 'like', '%' . ltrim($digits, '0') . '%');
+                        $where->orWhere('phone', 'like', '%'.ltrim($digits, '0').'%');
                     }
                 });
             })
-            ->when($sort === 'debt', fn($q) => $q->orderByDesc('balance'))
-            ->when($sort === 'recent', fn($q) => $q->latest())
+            ->when($sort === 'debt', fn ($q) => $q->orderByDesc('balance'))
+            ->when($sort === 'recent', fn ($q) => $q->latest())
             ->orderBy('name')->paginate(30)
             ->withQueryString();
 
@@ -60,7 +60,7 @@ class CustomerController extends Controller
         return view('customers.show', [
             'customer' => $customer,
             'totals' => $totals,
-            'transactions' => $customer->transactions()->latest('occurred_at')->latest('id')->paginate(20),
+            'transactions' => $customer->transactions()->with('creator')->latest('occurred_at')->latest('id')->paginate(20),
             'reminders' => [
                 'main' => $customer->reminderUrl($locale, $totals['balance']),
                 'other' => $customer->reminderUrl($otherLocale, $totals['balance']),
