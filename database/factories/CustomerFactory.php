@@ -3,7 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Customer;
-use App\Models\User;
+use App\Models\Shop;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -19,7 +19,7 @@ class CustomerFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => User::factory(),
+            'shop_id' => Shop::factory(),
             'name' => fake()->name(),
             'phone' => '2126'.fake()->unique()->numerify('########'),
             'note' => fake()->optional(0.3)->sentence(4),

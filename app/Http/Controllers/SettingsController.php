@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Middleware\SetLocale;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -27,7 +28,10 @@ class SettingsController extends Controller
             'locale' => ['required', Rule::in(SetLocale::SUPPORTED)],
         ]);
 
-        $user->update($data);
+        $user->update(Arr::except($data, 'shop_name'));
+        if ($user->isOwner()) {
+            $user->shop->update(['name' => $data['shop_name']]);
+        }
         $request->session()->put('locale', $data['locale']);
 
         return back()->with('status', __('Réglages enregistrés.', [], $data['locale']));

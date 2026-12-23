@@ -14,8 +14,8 @@ class ReminderTest extends TestCase
 
     public function test_reminder_link_has_the_number_and_the_encoded_balance(): void
     {
-        $me = User::factory()->create(['shop_name' => 'Hanout Test']);
-        $customer = Customer::factory()->for($me)->create(['name' => 'Fatima', 'phone' => '212612345678']);
+        $me = User::factory()->withShopName('Hanout Test')->create();
+        $customer = Customer::factory()->for($me->shop)->create(['name' => 'Fatima', 'phone' => '212612345678']);
         Transaction::factory()->for($customer)->credit('1250.00')->create();
 
         $this->actingAs($me);
@@ -32,8 +32,8 @@ class ReminderTest extends TestCase
     public function test_no_reminder_without_phone_or_without_debt(): void
     {
         $me = User::factory()->create();
-        $noPhone = Customer::factory()->for($me)->create(['phone' => null]);
-        $paid = Customer::factory()->for($me)->create();
+        $noPhone = Customer::factory()->for($me->shop)->create(['phone' => null]);
+        $paid = Customer::factory()->for($me->shop)->create();
         Transaction::factory()->for($noPhone)->credit('50.00')->create();
         Transaction::factory()->for($paid)->credit('50.00')->create();
         Transaction::factory()->for($paid)->payment('50.00')->create();

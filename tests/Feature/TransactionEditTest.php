@@ -15,7 +15,7 @@ class TransactionEditTest extends TestCase
     public function test_editing_an_operation_changes_the_balance(): void
     {
         $me = User::factory()->create();
-        $customer = Customer::factory()->for($me)->create();
+        $customer = Customer::factory()->for($me->shop)->create();
         $credit = Transaction::factory()->for($customer)->credit('100.00')->create(['occurred_at' => now()->subDays(2)->setTime(9, 30)]);
 
         $this->actingAs($me)
@@ -34,7 +34,7 @@ class TransactionEditTest extends TestCase
     public function test_switching_credit_to_payment_flips_the_effect(): void
     {
         $me = User::factory()->create();
-        $customer = Customer::factory()->for($me)->create();
+        $customer = Customer::factory()->for($me->shop)->create();
         Transaction::factory()->for($customer)->credit('200.00')->create();
         $wrong = Transaction::factory()->for($customer)->credit('50.00')->create();
 
@@ -50,7 +50,7 @@ class TransactionEditTest extends TestCase
     public function test_deleting_an_operation_keeps_the_row_but_removes_it_from_the_balance(): void
     {
         $me = User::factory()->create();
-        $customer = Customer::factory()->for($me)->create();
+        $customer = Customer::factory()->for($me->shop)->create();
         Transaction::factory()->for($customer)->credit('100.00')->create();
         $mistake = Transaction::factory()->for($customer)->credit('40.00')->create();
 
@@ -63,7 +63,7 @@ class TransactionEditTest extends TestCase
     public function test_an_overpayment_gives_a_negative_balance(): void
     {
         $me = User::factory()->create();
-        $customer = Customer::factory()->for($me)->create();
+        $customer = Customer::factory()->for($me->shop)->create();
         Transaction::factory()->for($customer)->credit('30.00')->create();
         Transaction::factory()->for($customer)->payment('50.00')->create();
 

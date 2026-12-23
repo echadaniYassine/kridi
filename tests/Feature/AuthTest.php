@@ -30,9 +30,10 @@ class AuthTest extends TestCase
         $this->assertAuthenticated();
         $this->assertDatabaseHas('users', [
             'email' => 'owner@example.test',
-            'shop_name' => 'Hanout Test',
+            'role' => 'owner',
             'locale' => 'ar',
         ]);
+        $this->assertDatabaseHas('shops', ['name' => 'Hanout Test']);
     }
 
     public function test_shop_name_is_required(): void

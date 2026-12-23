@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Auth;
 
 #[Fillable(['type', 'amount', 'note', 'occurred_at'])]
 class Transaction extends Model
@@ -28,15 +29,23 @@ class Transaction extends Model
 
     protected static function booted(): void
     {
-        // user_id always comes from the customer, so the two can never disagree
+        // shop_id always comes from the customer, so the two can never disagree;
+        // created_by remembers who typed it (owner or cashier)
         static::creating(function (Transaction $transaction) {
-            $transaction->user_id = $transaction->customer->user_id;
+            $transaction->shop_id = $transaction->customer->shop_id;
+            $transaction->created_by ??= Auth::id();
         });
     }
 
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class)->withTrashed();
+    }
+
+    /** Who typed this line (owner or cashier). */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     /** +85,00 for a credit, −200,00 for a payment */

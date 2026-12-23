@@ -77,7 +77,7 @@ class StatementController extends Controller
 
         return [
             'customer' => $customer,
-            'shop' => $customer->user,
+            'shop' => $customer->shop,
             'rows' => $rows,
             'totals' => $customer->totals(),
             'isRtl' => app()->getLocale() === 'ar',

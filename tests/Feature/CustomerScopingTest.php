@@ -15,8 +15,8 @@ class CustomerScopingTest extends TestCase
     {
         $me = User::factory()->create();
         $other = User::factory()->create();
-        Customer::factory()->for($me)->create(['name' => 'Mon Client']);
-        Customer::factory()->for($other)->create(['name' => 'Client Voisin']);
+        Customer::factory()->for($me->shop)->create(['name' => 'Mon Client']);
+        Customer::factory()->for($other->shop)->create(['name' => 'Client Voisin']);
 
         $this->actingAs($me)
             ->get(route('customers.index'))
@@ -28,7 +28,7 @@ class CustomerScopingTest extends TestCase
     public function test_owner_cannot_open_or_change_another_shops_customer(): void
     {
         $me = User::factory()->create();
-        $theirs = Customer::factory()->for(User::factory())->create();
+        $theirs = Customer::factory()->create();
 
         $this->actingAs($me)->get(route('customers.show', $theirs))->assertNotFound();
         $this->actingAs($me)->get(route('customers.edit', $theirs))->assertNotFound();
@@ -48,7 +48,7 @@ class CustomerScopingTest extends TestCase
             ->assertRedirect();
 
         $this->assertDatabaseHas('customers', [
-            'user_id' => $me->id,
+            'shop_id' => $me->shop_id,
             'name' => 'Fatima',
             'phone' => '212612345678',
         ]);

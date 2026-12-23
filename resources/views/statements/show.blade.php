@@ -20,7 +20,7 @@
         <main class="mx-auto my-5 flex max-w-2xl flex-col gap-6 rounded-3xl border border-line bg-surface p-6 print:my-0 print:rounded-none print:border-0 print:p-0">
             <header class="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
                 <div class="flex flex-col">
-                    <span class="font-display text-xl font-extrabold">{{ $shop->shop_name }}</span>
+                    <span class="font-display text-xl font-extrabold">{{ $shop->name }}</span>
                     <span class="text-sm text-muted">{{ __('Relevé de compte') }}</span>
                 </div>
                 <div class="flex flex-col text-sm sm:items-end">

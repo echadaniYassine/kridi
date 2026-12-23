@@ -15,9 +15,9 @@ class BalanceListTest extends TestCase
     public function test_customers_are_sorted_by_who_owes_the_most(): void
     {
         $me = User::factory()->create();
-        $small = Customer::factory()->for($me)->create(['name' => 'Petit Dette']);
-        $big = Customer::factory()->for($me)->create(['name' => 'Grosse Dette']);
-        $paid = Customer::factory()->for($me)->create(['name' => 'Tout Payé']);
+        $small = Customer::factory()->for($me->shop)->create(['name' => 'Petit Dette']);
+        $big = Customer::factory()->for($me->shop)->create(['name' => 'Grosse Dette']);
+        $paid = Customer::factory()->for($me->shop)->create(['name' => 'Tout Payé']);
 
         Transaction::factory()->for($small)->credit('40.00')->create();
         Transaction::factory()->for($big)->credit('500.00')->create();
@@ -34,10 +34,10 @@ class BalanceListTest extends TestCase
     public function test_dashboard_totals_only_count_this_shops_debtors(): void
     {
         $me = User::factory()->create();
-        $a = Customer::factory()->for($me)->create();
-        $b = Customer::factory()->for($me)->create();
-        $settled = Customer::factory()->for($me)->create();
-        $neighbour = Customer::factory()->for(User::factory())->create();
+        $a = Customer::factory()->for($me->shop)->create();
+        $b = Customer::factory()->for($me->shop)->create();
+        $settled = Customer::factory()->for($me->shop)->create();
+        $neighbour = Customer::factory()->create();
 
         Transaction::factory()->for($a)->credit('100.50')->create();
         Transaction::factory()->for($b)->credit('200.00')->create();
