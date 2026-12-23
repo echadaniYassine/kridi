@@ -45,6 +45,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/team/members/{member}', [TeamMemberController::class, 'show'])->name('team.members.show');
     Route::get('/team/members/{member}/report.csv', [TeamMemberController::class, 'csv'])->name('team.members.csv');
     Route::get('/team/members/{member}/report.pdf', [TeamMemberController::class, 'pdf'])->name('team.members.pdf');
+    Route::patch('/team/members/{member}/password', [TeamController::class, 'resetMemberPassword'])->name('team.members.password');
     Route::patch('/team/members/{member}/access', [TeamController::class, 'disableMember'])->name('team.members.access');
     Route::put('/team/permissions', [TeamController::class, 'updatePermissions'])->name('team.permissions');
     Route::put('/settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password');

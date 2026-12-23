@@ -22,7 +22,8 @@ class TransactionFactory extends Factory
             'type' => fake()->randomElement([TransactionType::Credit, TransactionType::Credit, TransactionType::Payment]),
             'amount' => fake()->randomFloat(2, 5, 400),
             'note' => fake()->optional(0.4)->words(3, true),
-            'occurred_at' => fake()->dateTimeBetween('-60 days', 'now'),
+            // this month only: an older unpaid credit would block the client (monthly rule)
+            'occurred_at' => fake()->dateTimeBetween(now()->startOfMonth(), now()),
         ];
     }
 

@@ -11,7 +11,7 @@ class SettingsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_owner_can_change_shop_name_and_language(): void
+    public function test_owner_can_change_shop_name_and_type(): void
     {
         $user = User::factory()->withShopName('Ancien Nom')->create(['locale' => 'fr']);
 
@@ -20,13 +20,15 @@ class SettingsTest extends TestCase
                 'name' => $user->name,
                 'shop_name' => 'Hanout Jdid',
                 'email' => $user->email,
-                'locale' => 'ar',
+                'business_type' => 'aluminium',
             ])
             ->assertSessionHasNoErrors();
 
         $user->refresh();
         $this->assertSame('Hanout Jdid', $user->shop_name);
-        $this->assertSame('ar', $user->locale);
+        $this->assertSame('aluminium', $user->shop->business_type->value);
+        $this->get(route('settings.edit'))->assertDontSee('type="radio" name="locale"', false);
+        $this->get(route('dashboard'))->assertSee('name="locale"', false); // the switch lives next to the theme button
     }
 
     public function test_email_must_stay_unique(): void
@@ -39,7 +41,6 @@ class SettingsTest extends TestCase
                 'name' => $user->name,
                 'shop_name' => $user->shop_name,
                 'email' => 'taken@example.test',
-                'locale' => 'fr',
             ])
             ->assertSessionHasErrors('email');
     }

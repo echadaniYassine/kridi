@@ -36,19 +36,6 @@
         <x-input name="name" :label="__('Votre nom')" :value="$user->name" autocomplete="name" required />
         <x-input name="email" type="email" :label="__('E-mail')" :value="$user->email" autocomplete="email" required />
 
-        <fieldset class="flex flex-col gap-1.5">
-            <legend class="mb-1.5 text-sm font-medium text-muted">{{ __('Langue') }}</legend>
-            <div class="grid grid-cols-2 gap-1.5 rounded-2xl border border-line bg-paper p-1.5">
-                @foreach (['fr' => 'Français', 'ar' => 'العربية'] as $code => $label)
-                    <label class="cursor-pointer">
-                        <input type="radio" name="locale" value="{{ $code }}" class="peer sr-only" @checked(old('locale', $user->locale) === $code)>
-                        <span lang="{{ $code }}" class="flex h-11 items-center justify-center rounded-xl font-bold text-muted transition-colors peer-checked:bg-accent peer-checked:text-on-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent">
-                            {{ $label }}
-                        </span>
-                    </label>
-                @endforeach
-            </div>
-        </fieldset>
 
         <button type="submit" class="h-12 rounded-2xl bg-accent font-bold text-on-accent transition-opacity hover:opacity-90">
             {{ __('Enregistrer') }}

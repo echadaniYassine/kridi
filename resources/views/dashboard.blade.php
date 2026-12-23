@@ -72,6 +72,7 @@
                 <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 {{ __('Nouveau client') }}
             </a>
+            <x-lang-toggle class="lg:hidden" />
             <button type="button" data-theme-toggle aria-label="{{ __('Thème') }}"
                 class="flex size-11 items-center justify-center rounded-2xl border border-line bg-surface transition-colors hover:border-accent lg:hidden">
                 <svg class="hidden size-5 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -90,8 +91,9 @@
     @if ($reports)
     {{-- KPIs: 2 per row on phone, 4 on computer --}}
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        @foreach ($kpis as $kpi)
-            <div class="card flex min-w-0 flex-col gap-1 rounded-xl p-4 lg:p-5">
+        @foreach ($kpis as $i => $kpi)
+            {{-- phone: only "total to receive" and "collected this month" --}}
+            <div class="card min-w-0 flex-col gap-1 rounded-xl p-4 lg:flex lg:p-5 {{ in_array($i, [0, 2], true) ? 'flex' : 'hidden' }}">
                 <div class="flex items-center justify-between gap-2">
                     <span class="truncate text-xs font-medium text-muted lg:text-sm">{{ $kpi['label'] }}</span>
                     <svg class="size-4 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $kpi['icon'] }}"/></svg>
@@ -106,7 +108,8 @@
         @endforeach
     </div>
 
-    <div class="flex flex-col gap-4 lg:grid lg:grid-cols-3">
+    {{-- Charts and rankings: computer only. The phone stays simple. --}}
+    <div class="hidden gap-4 lg:grid lg:grid-cols-3">
         <x-charts.area :series="$series" :range="$range" :ranges="$ranges" :period="$period" class="rounded-xl lg:col-span-2" />
 
         {{-- Top debtors as a bar list --}}

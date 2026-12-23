@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\BusinessType;
-use App\Http\Middleware\SetLocale;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -27,7 +26,6 @@ class SettingsController extends Controller
             'shop_name' => [Rule::requiredIf($user->isOwner()), 'nullable', 'string', 'max:120'],
             'business_type' => ['nullable', Rule::enum(BusinessType::class)],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user)],
-            'locale' => ['required', Rule::in(SetLocale::SUPPORTED)],
         ]);
 
         $user->update(Arr::except($data, ['shop_name', 'business_type']));
@@ -37,9 +35,8 @@ class SettingsController extends Controller
                 'business_type' => $data['business_type'] ?? null,
             ]));
         }
-        $request->session()->put('locale', $data['locale']);
 
-        return back()->with('status', __('Réglages enregistrés.', [], $data['locale']));
+        return back()->with('status', __('Réglages enregistrés.'));
     }
 
     public function updatePassword(Request $request): RedirectResponse

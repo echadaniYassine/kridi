@@ -7,6 +7,8 @@ use App\Models\Shop;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class TeamMemberReportTest extends TestCase
@@ -80,5 +82,26 @@ class TeamMemberReportTest extends TestCase
         $this->post(route('login'), ['email' => $this->cashier->email, 'password' => 'password']);
 
         $this->assertNotNull($this->cashier->fresh()->last_login_at);
+    }
+
+    public function test_owner_sets_a_new_password_for_a_cashier_and_closes_their_sessions(): void
+    {
+        $owner = User::factory()->create();
+        $cashier = User::factory()->cashier()->for($owner->shop)->create();
+        DB::table('sessions')->insert(['id' => 'abc', 'user_id' => $cashier->id, 'payload' => '', 'last_activity' => time()]);
+
+        $this->actingAs($owner)->get(route('team.members.show', $cashier))->assertSee('Nouveau mot de passe pour');
+
+        $this->patch(route('team.members.password', $cashier), [
+            'password' => 'Nouveau-Pass-2027', 'password_confirmation' => 'Nouveau-Pass-2027',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertTrue(Hash::check('Nouveau-Pass-2027', $cashier->fresh()->password));
+        $this->assertSame(0, DB::table('sessions')->where('user_id', $cashier->id)->count());
+
+        // not the owner's own password, not another shop, not by a cashier
+        $this->patch(route('team.members.password', $owner), ['password' => 'x', 'password_confirmation' => 'x'])->assertForbidden();
+        $this->patch(route('team.members.password', User::factory()->cashier()->create()), [])->assertNotFound();
+        $this->actingAs($cashier->fresh())->patch(route('team.members.password', $cashier), [])->assertForbidden();
     }
 }

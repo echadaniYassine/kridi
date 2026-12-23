@@ -9,7 +9,9 @@ use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
@@ -93,5 +95,22 @@ class TeamController extends Controller
         $shop->save();
 
         return back()->with('status', __('Droits du caissier enregistrés.'));
+    }
+
+    /** A cashier forgot the password: the owner sets a new one. Their open sessions are closed. */
+    public function resetMemberPassword(Request $request, User $member): RedirectResponse
+    {
+        Gate::authorize('manage-team');
+        abort_unless($member->shop_id === $request->user()->shop_id, 404);
+        abort_if($member->isOwner(), 403);
+
+        $data = $request->validateWithBag('memberPassword', [
+            'password' => ['required', 'confirmed', Password::defaults()],
+        ]);
+
+        $member->forceFill(['password' => $data['password'], 'remember_token' => Str::random(60)])->save();
+        DB::table(config('session.table', 'sessions'))->where('user_id', $member->id)->delete();
+
+        return back()->with('status', __('Mot de passe changé. Donnez-le à :name en personne.', ['name' => $member->name]));
     }
 }

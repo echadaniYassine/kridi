@@ -403,5 +403,8 @@
     "PAYÉ · à temps": "مؤدى · في الوقت",
     "PAYÉ · :count jour de retard|PAYÉ · :count jours de retard": "مؤدى · تأخر :count يوم|مؤدى · تأخر :count أيام",
     "Crédits du mois": "كريديات الشهر",
-    "Montant pour ce mois": "المبلغ لهذا الشهر"
+    "Montant pour ce mois": "المبلغ لهذا الشهر",
+    "Mot de passe changé. Donnez-le à :name en personne.": "تم تغيير كلمة المرور. سلّمها لـ :name شخصيًا.",
+    "Nouveau mot de passe pour :name": "كلمة مرور جديدة لـ :name",
+    "Ses autres sessions sont fermées : il devra se reconnecter avec ce mot de passe.": "تُغلق جلساته الأخرى: عليه الدخول من جديد بهذه الكلمة."
 }
