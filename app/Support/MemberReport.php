@@ -48,7 +48,7 @@ class MemberReport
     public function totals(): array
     {
         $rows = $this->transactions()
-            ->selectRaw('type, COUNT(*) as lines, COALESCE(SUM(amount), 0) as total')
+            ->selectRaw('type, COUNT(*) as line_count, COALESCE(SUM(amount), 0) as total')
             ->groupBy('type')
             ->toBase()
             ->get()
@@ -67,9 +67,9 @@ class MemberReport
 
         return [
             'credit' => (float) ($credit->total ?? 0),
-            'creditCount' => (int) ($credit->lines ?? 0),
+            'creditCount' => (int) ($credit->line_count ?? 0),
             'payment' => (float) ($payment->total ?? 0),
-            'paymentCount' => (int) ($payment->lines ?? 0),
+            'paymentCount' => (int) ($payment->line_count ?? 0),
             'customers' => (int) $this->transactions()->distinct()->count('customer_id'),
             'updated' => (int) ($edits['updated'] ?? 0),
             'deleted' => (int) ($edits['deleted'] ?? 0),
