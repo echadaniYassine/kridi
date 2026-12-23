@@ -5,13 +5,20 @@ namespace App\Http\Controllers;
 use App\Enums\TransactionType;
 use App\Models\Customer;
 use App\Models\Transaction;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(): View
+    private const RANGES = [7, 30, 90];
+
+    public function __invoke(Request $request): View
     {
+        $range = in_array((int) $request->query('range'), self::RANGES, true) ? (int) $request->query('range') : 30;
+
         // One query: each customer's balance (scoped to this shop), then only the ones who owe
         $debt = DB::query()
             ->fromSub(Customer::query()->withBalance(), 'c')
@@ -19,36 +26,89 @@ class DashboardController extends Controller
             ->selectRaw('COUNT(*) as debtors, COALESCE(SUM(balance), 0) as total')
             ->first();
 
-        $receivedToday = Transaction::query()
-            ->where('type', TransactionType::Payment)
-            ->whereDate('occurred_at', today())
-            ->sum('amount');
+        // This month so far vs the same days of last month
+        $monthStart = now()->startOfMonth();
+        $lastStart = now()->subMonthNoOverflow()->startOfMonth();
+        $lastEnd = now()->subMonthNoOverflow();
 
-        $receivedMonth = Transaction::query()
-            ->where('type', TransactionType::Payment)
-            ->where('occurred_at', '>=', now()->startOfMonth())
-            ->sum('amount');
+        $thisMonth = $this->sums($monthStart, now());
+        $lastMonth = $this->sums($lastStart, $lastEnd);
+
+        // Recovery rate over the chosen range: how much of the credit given came back
+        $rangeStart = today()->subDays($range - 1);
+        $inRange = $this->sums($rangeStart, now());
 
         $topDebtors = Customer::query()
             ->withBalance()
             ->orderByDesc('balance')
-            ->limit(5)
+            ->limit(6)
             ->get()
-            ->filter(fn (Customer $customer) => (float) $customer->balance > 0);
+            ->filter(fn (Customer $customer) => (float) $customer->balance > 0)
+            ->values();
 
-        // Last 14 days: credit and payment per day, for the bar chart
-        $from = today()->subDays(13);
-        $sums = Transaction::query()
+        $recent = Transaction::query()
+            ->with(['customer', 'creator'])
+            ->latest('occurred_at')
+            ->latest('id')
+            ->limit(8)
+            ->get();
+
+        return view('dashboard', [
+            'range' => $range,
+            'ranges' => self::RANGES,
+            'total' => (string) $debt->total,
+            'debtors' => (int) $debt->debtors,
+            'month' => [
+                'credit' => $thisMonth['credit'],
+                'payment' => $thisMonth['payment'],
+                'creditDelta' => $this->delta($thisMonth['credit'], $lastMonth['credit']),
+                'paymentDelta' => $this->delta($thisMonth['payment'], $lastMonth['payment']),
+            ],
+            'period' => $inRange,
+            'recovery' => $inRange['credit'] > 0 ? round($inRange['payment'] / $inRange['credit'] * 100) : null,
+            'series' => $this->series($rangeStart, $range),
+            'topDebtors' => $topDebtors,
+            'recent' => $recent,
+        ]);
+    }
+
+    /** Credit and payment totals between two moments. */
+    private function sums(Carbon $from, Carbon $to): array
+    {
+        $rows = Transaction::query()
+            ->whereBetween('occurred_at', [$from, $to])
+            ->selectRaw('type, SUM(amount) as total')
+            ->groupBy('type')
+            ->toBase()
+            ->pluck('total', 'type');
+
+        return [
+            'credit' => (float) ($rows[TransactionType::Credit->value] ?? 0),
+            'payment' => (float) ($rows[TransactionType::Payment->value] ?? 0),
+        ];
+    }
+
+    /** % change, or null when there is nothing to compare with. */
+    private function delta(float $now, float $before): ?float
+    {
+        return $before > 0 ? round(($now - $before) / $before * 100, 1) : null;
+    }
+
+    /** One point per day: credit and payment totals. */
+    private function series(Carbon $from, int $days): Collection
+    {
+        $rows = Transaction::query()
             ->where('occurred_at', '>=', $from)
             ->selectRaw('DATE(occurred_at) as day, type, SUM(amount) as total')
             ->groupBy('day', 'type')
+            ->toBase()
             ->get();
 
-        $days = collect(range(0, 13))->map(function (int $offset) use ($from, $sums) {
+        return collect(range(0, $days - 1))->map(function (int $offset) use ($from, $rows) {
             $date = $from->copy()->addDays($offset);
             $key = $date->toDateString();
-            $pick = fn (TransactionType $type) => (float) ($sums->first(
-                fn ($row) => $row->day === $key && $row->type === $type
+            $pick = fn (TransactionType $type) => (float) ($rows->first(
+                fn ($row) => $row->day === $key && $row->type === $type->value
             )?->total ?? 0);
 
             return [
@@ -57,31 +117,5 @@ class DashboardController extends Controller
                 'payment' => $pick(TransactionType::Payment),
             ];
         });
-
-        // Debt split: the 4 biggest debtors, then everyone else
-        $top = $topDebtors->take(4);
-        $others = max(0, (float) $debt->total - $top->sum(fn ($c) => (float) $c->balance));
-        $split = $top->map(fn ($c) => ['label' => $c->name, 'value' => (float) $c->balance])->values();
-        if ($others > 0.004) {
-            $split->push(['label' => __('Autres clients'), 'value' => $others]);
-        }
-
-        $recent = Transaction::query()
-            ->with('customer')
-            ->latest('occurred_at')
-            ->latest('id')
-            ->limit(10)
-            ->get();
-
-        return view('dashboard', [
-            'total' => (string) $debt->total,
-            'debtors' => (int) $debt->debtors,
-            'receivedToday' => (string) $receivedToday,
-            'receivedMonth' => (string) $receivedMonth,
-            'topDebtors' => $topDebtors,
-            'days' => $days,
-            'split' => $split,
-            'recent' => $recent,
-        ]);
     }
 }

@@ -115,24 +115,46 @@ document.addEventListener('keydown', (event) => {
     search.select();
 });
 
-// ---------- Dashboard: numbers count up when the page opens ----------
-// The final text always comes from the server; the animation only counts toward it.
-document.querySelectorAll('[data-count-up]').forEach((element) => {
-    const finalText = element.textContent.trim();
-    const target = parseAmount(finalText.replace(/[^\d,.\-]/g, ''));
-    const suffix = finalText.replace(/^[\d\s  ,.\-]+/, '');
-    const decimals = finalText.includes(',') ? 2 : 0;
-    if (!target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+// ---------- Dashboard chart: hover/touch shows the day's numbers ----------
+document.querySelectorAll('[data-area-chart]').forEach((chart) => {
+    const points = JSON.parse(chart.dataset.points || '[]');
+    if (points.length === 0) return;
 
-    const start = performance.now();
-    const duration = 900;
-    const step = (now) => {
-        const t = Math.min(1, (now - start) / duration);
-        const value = target * (1 - Math.pow(1 - t, 3));
-        element.textContent = t < 1
-            ? (decimals ? formatAmount(value) : Math.round(value).toString()) + suffix
-            : finalText;
-        if (t < 1) requestAnimationFrame(step);
+    const guide = chart.querySelector('[data-guide]');
+    const tip = chart.querySelector('[data-tip]');
+    const dotC = chart.querySelector('[data-dot-c]');
+    const dotP = chart.querySelector('[data-dot-p]');
+
+    const show = (clientX) => {
+        const box = chart.getBoundingClientRect();
+        const ratio = Math.min(1, Math.max(0, (clientX - box.left) / box.width));
+        const index = Math.round(ratio * (points.length - 1));
+        const point = points[index];
+        const left = points.length > 1 ? (index / (points.length - 1)) * box.width : box.width / 2;
+
+        guide.style.left = left + 'px';
+        dotC.style.top = point.yc + '%';
+        dotP.style.top = point.yp + '%';
+        tip.querySelector('[data-tip-d]').textContent = point.d;
+        tip.querySelector('[data-tip-c]').textContent = point.c;
+        tip.querySelector('[data-tip-p]').textContent = point.p;
+
+        guide.classList.remove('hidden');
+        tip.classList.remove('hidden');
+        tip.classList.add('flex');
+
+        // keep the tooltip inside the chart
+        const width = tip.offsetWidth;
+        tip.style.left = Math.min(box.width - width, Math.max(0, left + 12 > box.width - width ? left - width - 12 : left + 12)) + 'px';
     };
-    requestAnimationFrame(step);
+
+    const hide = () => {
+        guide.classList.add('hidden');
+        tip.classList.add('hidden');
+        tip.classList.remove('flex');
+    };
+
+    chart.addEventListener('pointermove', (event) => show(event.clientX));
+    chart.addEventListener('pointerdown', (event) => show(event.clientX));
+    chart.addEventListener('pointerleave', hide);
 });
