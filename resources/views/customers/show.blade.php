@@ -166,6 +166,21 @@
         </a>
     @endif
 
+    {{-- Cheques and other guarantees left by this customer --}}
+    <section class="card flex flex-col overflow-hidden">
+        <header class="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
+            <span class="font-bold">{{ __('Garanties') }}</span>
+            @if (auth()->user()->hasPermission(\App\Enums\Permission::TakePayment))
+                <a href="{{ route('customers.guarantees.create', $customer) }}" class="text-sm font-semibold text-accent hover:underline">+ {{ __('Ajouter un chèque') }}</a>
+            @endif
+        </header>
+        @forelse ($guarantees as $guarantee)
+            <x-guarantees.row :guarantee="$guarantee" />
+        @empty
+            <p class="px-4 pb-4 text-sm text-muted">{{ __('Aucun chèque ni garantie.') }}</p>
+        @endforelse
+    </section>
+
     @if ($customer->note)
         <p class="card p-4 text-sm text-muted">{{ $customer->note }}</p>
     @endif

@@ -45,6 +45,18 @@ class ActivityLog extends Model
             };
         }
 
+        if ($this->subject_type === 'guarantee') {
+            $what = ($p['kind'] ?? '').(($p['amount'] ?? null) ? ' '.Money::format($p['amount']).' '.__('DH') : '');
+
+            return match ($this->action) {
+                'created' => __('a ajouté :what de :name', ['what' => $what, 'name' => $customer]),
+                'cashed' => __('a encaissé :what de :name', ['what' => $what, 'name' => $customer]),
+                'returned' => __('a marqué impayé :what de :name', ['what' => $what, 'name' => $customer]),
+                'given_back' => __('a rendu :what à :name', ['what' => $what, 'name' => $customer]),
+                default => __('a supprimé :what de :name', ['what' => $what, 'name' => $customer]),
+            };
+        }
+
         $amount = Money::format($p['amount'] ?? 0).' '.__('DH');
         $type = ($p['type'] ?? 'credit') === 'payment' ? __('un paiement') : __('un crédit');
 

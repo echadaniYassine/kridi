@@ -96,6 +96,7 @@ class CustomerController extends Controller
                 'locale' => $locale,
                 'otherLocale' => $otherLocale,
             ],
+            'guarantees' => $customer->guarantees()->with('customer')->orderByRaw('status = ? desc', ['pending'])->latest()->get(),
             'lastReminder' => $customer->reminders()->with('user')->latest('created_at')->latest('id')->first(),
         ]);
     }

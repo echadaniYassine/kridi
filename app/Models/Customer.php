@@ -51,6 +51,11 @@ class Customer extends Model
         return $this->whatsapp_consent_at !== null;
     }
 
+    public function guarantees(): HasMany
+    {
+        return $this->hasMany(Guarantee::class);
+    }
+
     public function reminders(): HasMany
     {
         return $this->hasMany(Reminder::class);

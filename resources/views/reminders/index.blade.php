@@ -23,6 +23,14 @@
         </div>
     </header>
 
+    @php($toCash = \App\Models\Guarantee::query()->where('status', 'pending')->whereNotNull('due_date')->whereDate('due_date', '<=', today()->addDays(\App\Models\Guarantee::DUE_SOON_DAYS))->count())
+    @if ($toCash > 0)
+        <a href="{{ route('guarantees.index') }}" class="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm hover:border-accent">
+            <span>{{ trans_choice(':count chèque à déposer cette semaine|:count chèques à déposer cette semaine', $toCash) }}</span>
+            <span class="font-semibold text-accent">{{ __('Voir') }} →</span>
+        </a>
+    @endif
+
     @if ($noPhone > 0)
         <p class="rounded-xl border border-dashed border-line px-4 py-3 text-sm text-muted">
             {{ trans_choice(':count client en retard n’a pas de téléphone.|:count clients en retard n’ont pas de téléphone.', $noPhone) }}
