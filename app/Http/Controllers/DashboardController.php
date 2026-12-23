@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -18,6 +19,20 @@ class DashboardController extends Controller
 
     public function __invoke(Request $request): View
     {
+        // Without "Voir les rapports", a cashier gets their own recent work, not the shop's totals
+        if (! Gate::allows('view-reports')) {
+            return view('dashboard', [
+                'reports' => false,
+                'recent' => Transaction::query()
+                    ->with(['customer', 'creator'])
+                    ->where('created_by', $request->user()->id)
+                    ->latest('occurred_at')
+                    ->latest('id')
+                    ->limit(8)
+                    ->get(),
+            ]);
+        }
+
         $range = in_array((int) $request->query('range'), self::RANGES, true) ? (int) $request->query('range') : 30;
 
         // One query: each customer's balance (scoped to this shop), then only the ones who owe
@@ -59,6 +74,7 @@ class DashboardController extends Controller
             ->get();
 
         return view('dashboard', [
+            'reports' => true,
             'range' => $range,
             'ranges' => self::RANGES,
             'total' => (string) $debt->total,

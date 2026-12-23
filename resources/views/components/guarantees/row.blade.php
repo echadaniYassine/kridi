@@ -20,12 +20,12 @@
         </span>
     @endif
 
-    <div class="flex min-w-0 flex-1 flex-col">
+    <div class="flex min-w-40 flex-1 flex-col">
         <span class="truncate font-medium">
             @if ($showCustomer && $g->customer)
                 <a href="{{ route('customers.show', $g->customer) }}" class="hover:underline">{{ $g->customer->name }}</a> ·
             @endif
-            {{ $g->kind->label() }}@if ($g->reference) n° <span dir="ltr">{{ $g->reference }}</span>@endif
+            {{ $g->kind->label() }}@if ($g->reference) {{ __('n°') }} <bdi dir="ltr">{{ $g->reference }}</bdi>@endif
         </span>
         <span class="flex flex-wrap gap-x-2 text-xs text-muted">
             @if ($g->bank)<span>{{ $g->bank }}</span>@endif

@@ -97,10 +97,16 @@
             <span class="flex flex-col">
                 <span class="font-bold">{{ __('Lien du relevé') }}</span>
                 <span class="text-xs text-muted">
-                    {{ $customer->share_token ? __('Actif depuis le :date', ['date' => $customer->share_token_created_at->translatedFormat('j M Y')]) : __('Le client voit son solde sur son téléphone, sans compte.') }}
+                    @if ($customer->shareIsActive())
+                        {{ __('Valable jusqu’au :date', ['date' => $customer->shareExpiresAt()->translatedFormat('j M Y, H:i')]) }}
+                    @elseif ($customer->share_token)
+                        <span class="text-late">{{ __('Expiré le :date. Créez un nouveau lien.', ['date' => $customer->shareExpiresAt()->translatedFormat('j M Y')]) }}</span>
+                    @else
+                        {{ __('Le client voit son solde sur son téléphone, sans compte. Le lien marche :days jours.', ['days' => App\Models\Customer::SHARE_DAYS]) }}
+                    @endif
                 </span>
             </span>
-            @unless ($customer->share_token)
+            @unless ($customer->shareIsActive())
                 <form method="POST" action="{{ route('customers.share', $customer) }}">
                     @csrf
                     <button type="submit" class="h-10 rounded-lg border border-line px-3 text-sm font-semibold transition-colors hover:border-accent">{{ __('Créer le lien') }}</button>
@@ -108,7 +114,7 @@
             @endunless
         </div>
 
-        @if ($customer->share_token)
+        @if ($customer->shareIsActive())
             <div class="flex gap-2">
                 <input type="text" readonly value="{{ $customer->shareUrl() }}" aria-label="{{ __('Lien du relevé') }}" dir="ltr"
                     class="h-10 min-w-0 flex-1 rounded-lg border border-line bg-paper px-3 text-xs text-muted outline-none" data-select-on-focus>

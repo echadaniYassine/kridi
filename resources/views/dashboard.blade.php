@@ -2,6 +2,9 @@
 @use('App\Support\Money')
 
 @php
+    if (! $reports) {
+        $kpis = [];
+    } else {
     $delta = function (?float $value, bool $upIsGood = true) {
         if ($value === null) {
             return ['text' => __('pas de comparaison'), 'class' => 'text-muted'];
@@ -9,7 +12,8 @@
         $good = $upIsGood ? $value >= 0 : $value <= 0;
 
         return [
-            'text' => ($value > 0 ? '+' : '').number_format($value, 1, ',', '').' % '.__('vs mois dernier'),
+            // the isolate marks keep "+12,5 %" in one piece inside Arabic text
+            'text' => "\u{2066}".($value > 0 ? '+' : '').number_format($value, 1, ',', '')." %\u{2069} ".__('vs mois dernier'),
             'class' => $good ? 'text-pay' : 'text-late',
         ];
     };
@@ -48,6 +52,7 @@
     ];
 
     $topMax = max(1, (float) ($topDebtors->first()->balance ?? 1));
+    }
 @endphp
 
 <x-app-shell :title="__('Tableau de bord')" active="dashboard" wide>
@@ -82,6 +87,7 @@
         </div>
     </header>
 
+    @if ($reports)
     {{-- KPIs: 2 per row on phone, 4 on computer --}}
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         @foreach ($kpis as $kpi)
@@ -133,12 +139,14 @@
         </section>
     </div>
 
+    @endif
+
     {{-- Recent activity: table on computer, compact rows on phone --}}
     <section class="card flex flex-col overflow-hidden rounded-xl">
         <header class="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
             <div class="flex flex-col gap-0.5">
                 <h2 class="font-sans text-base font-semibold">{{ __('Activité récente') }}</h2>
-                <p class="text-sm text-muted">{{ __('Les 8 dernières opérations') }}</p>
+                <p class="text-sm text-muted">{{ $reports ? __('Les 8 dernières opérations') : __('Vos 8 dernières opérations') }}</p>
             </div>
         </header>
 

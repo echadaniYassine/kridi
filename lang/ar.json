@@ -342,5 +342,15 @@
     "Aucun chèque ni garantie.": "لا شيك ولا ضمان.",
     "Chèques": "الشيكات",
     ":count chèque à déposer cette semaine|:count chèques à déposer cette semaine": ":count شيك للإيداع هذا الأسبوع|:count شيكات للإيداع هذا الأسبوع",
-    "Voir": "عرض"
+    "Voir": "عرض",
+    "The provided password does not match your current password.": "كلمة المرور الحالية غير صحيحة.",
+    "Plafond de crédit": "سقف الكريدي",
+    "Valable jusqu’au :date": "صالح حتى :date",
+    "Expiré le :date. Créez un nouveau lien.": "انتهت صلاحيته في :date. أنشئ رابطًا جديدًا.",
+    "Le client voit son solde sur son téléphone, sans compte. Le lien marche :days jours.": "يرى الزبون رصيده على هاتفه بدون حساب. الرابط صالح لمدة :days أيام.",
+    "Lien expiré": "رابط منتهي الصلاحية",
+    "Ce lien a expiré": "انتهت صلاحية هذا الرابط",
+    "Pour votre sécurité, un lien de relevé marche :days jours. Demandez un nouveau lien au magasin.": "من أجل أمانك، رابط الكشف صالح لمدة :days أيام. اطلب رابطًا جديدًا من المتجر.",
+    "Vos 8 dernières opérations": "آخر 8 عمليات قمت بها",
+    "n°": "رقم"
 }

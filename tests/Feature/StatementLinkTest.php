@@ -62,4 +62,31 @@ class StatementLinkTest extends TestCase
         $this->actingAs($user)->post(route('customers.share', $stranger))->assertNotFound();
         $this->assertNull($stranger->fresh()->share_token);
     }
+
+    public function test_link_expires_after_seven_days(): void
+    {
+        $user = User::factory()->create();
+        $customer = Customer::factory()->for($user->shop)->create();
+        $this->actingAs($user);
+
+        $this->post(route('customers.share', $customer));
+        $url = $customer->fresh()->shareUrl();
+        $token = $customer->fresh()->share_token;
+
+        $this->travel(Customer::SHARE_DAYS)->days();
+        $this->travel(1)->minutes();
+
+        $this->assertNull($customer->fresh()->shareUrl());
+        $this->assertStringNotContainsString(rawurlencode('Votre relevé'), $customer->fresh()->reminderUrl('fr', '100.00'));
+        $this->get(route('customers.show', $customer))->assertSee('Expiré le')->assertSee('Créer le lien')->assertDontSee($url);
+
+        auth()->logout();
+        $this->get($url)->assertStatus(410)->assertSee('Ce lien a expiré')->assertDontSee($customer->name);
+        $this->get($url.'/pdf')->assertStatus(410);
+
+        $this->actingAs($user)->post(route('customers.share', $customer));
+        $this->assertNotSame($token, $customer->fresh()->share_token);
+        auth()->logout();
+        $this->get($customer->fresh()->shareUrl())->assertOk();
+    }
 }

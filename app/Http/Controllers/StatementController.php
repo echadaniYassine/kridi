@@ -28,9 +28,13 @@ class StatementController extends Controller
     }
 
     /** The same statement, opened by the customer from the private link (no login). */
-    public function publicShow(string $token): View
+    public function publicShow(string $token): View|Response
     {
         $customer = $this->byToken($token);
+
+        if (! $customer->shareIsActive()) {
+            return response()->view('statements.expired', ['shop' => $customer->shop], 410);
+        }
 
         return view('statements.show', [
             ...$this->data($customer),
@@ -41,7 +45,10 @@ class StatementController extends Controller
 
     public function publicPdf(string $token): Response
     {
-        return $this->renderPdf($this->byToken($token));
+        $customer = $this->byToken($token);
+        abort_unless($customer->shareIsActive(), 410);
+
+        return $this->renderPdf($customer);
     }
 
     /** Create a private link (or a new one, which kills the old one). */

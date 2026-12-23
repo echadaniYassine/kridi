@@ -27,7 +27,7 @@
     @if ($toCash > 0)
         <a href="{{ route('guarantees.index') }}" class="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm hover:border-accent">
             <span>{{ trans_choice(':count chèque à déposer cette semaine|:count chèques à déposer cette semaine', $toCash) }}</span>
-            <span class="font-semibold text-accent">{{ __('Voir') }} →</span>
+            <span class="font-semibold text-accent">{{ __('Voir') }} <span class="inline-block rtl:-scale-x-100" aria-hidden="true">→</span></span>
         </a>
     @endif
 
@@ -109,7 +109,7 @@
                     @forelse ($history as $reminder)
                         <li class="flex flex-col border-b border-line py-2.5 text-sm last:border-b-0">
                             <span><b class="font-medium">{{ $reminder->user?->is(auth()->user()) ? __('Vous') : ($reminder->user?->name ?? __('Système')) }}</b>
-                                → {{ $reminder->customer?->name ?? '—' }} · <span class="tabular-nums" dir="ltr">{{ Money::format($reminder->balance) }} {{ __('DH') }}</span></span>
+                                <span class="inline-block rtl:-scale-x-100" aria-hidden="true">→</span> {{ $reminder->customer?->name ?? '—' }} · <span class="tabular-nums" dir="ltr">{{ Money::format($reminder->balance) }} {{ __('DH') }}</span></span>
                             <span class="text-xs text-muted">{{ $reminder->created_at->translatedFormat('j M Y, H:i') }} · {{ $reminder->locale === 'ar' ? 'العربية' : 'Français' }}</span>
                         </li>
                     @empty

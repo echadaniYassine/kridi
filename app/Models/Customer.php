@@ -8,6 +8,7 @@ use App\Models\Concerns\BelongsToShop;
 use App\Models\Concerns\RecordsActivity;
 use App\Support\Money;
 use App\Support\Phone;
+use Carbon\CarbonInterface;
 use Database\Factories\CustomerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,10 +41,23 @@ class Customer extends Model
         return $this->payment_term ?? $this->shop?->default_payment_term ?? PaymentTerm::Days30;
     }
 
-    /** Public link to this customer's statement, or null when sharing is off. */
+    /** A statement link works for this many days, then the shop sends a new one. */
+    public const SHARE_DAYS = 7;
+
+    public function shareExpiresAt(): ?CarbonInterface
+    {
+        return $this->share_token_created_at?->copy()->addDays(self::SHARE_DAYS);
+    }
+
+    public function shareIsActive(): bool
+    {
+        return $this->share_token !== null && $this->shareExpiresAt()?->isFuture() === true;
+    }
+
+    /** Public link to this customer's statement, or null when sharing is off or the link expired. */
     public function shareUrl(): ?string
     {
-        return $this->share_token ? route('statement.public', $this->share_token) : null;
+        return $this->shareIsActive() ? route('statement.public', $this->share_token) : null;
     }
 
     public function hasConsent(): bool
