@@ -1,0 +1,66 @@
+# Deploying v3 (alwaysdata)
+
+The live site runs `master`. v3 is on `feat/v3-real`. Run these in the alwaysdata SSH console, from the app folder.
+
+## 1. Back up the database first
+
+```sh
+mysqldump --single-transaction --routines -h "$DB_HOST" -u "$DB_USERNAME" -p "$DB_DATABASE" | gzip > ~/kridi-before-v3-$(date +%F).sql.gz
+```
+
+## 2. Get the code and update
+
+```sh
+php artisan down
+git fetch origin
+git checkout master
+git merge --ff-only origin/feat/v3-real   # or merge the pull request on GitHub, then: git pull
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+php artisan kridi:receipts                  # makes receipts for months already paid
+php artisan optimize
+php artisan up
+```
+
+`public/build` is committed, so no `npm` is needed on the server.
+
+What the migrations change: client names are split into first/last name (a one-word name keeps an empty last name, filled on the next edit), cheques/guarantees and credit limits are removed, every existing shop gets `paid_until` = today + 1 month.
+
+## 3. Production `.env`
+
+```
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://kridi.alwaysdata.net
+SESSION_SECURE_COOKIE=true
+KRIDI_SUPPORT_PHONE=2126XXXXXXXX
+```
+
+Then `php artisan config:cache`.
+
+## 4. Make yourself admin
+
+```sh
+php artisan kridi:make-admin your@email
+```
+
+Log in, turn on two-step login in Réglages, then open `/admin/shops`.
+
+## 5. Daily backup
+
+In alwaysdata: Advanced → Scheduled tasks, every day at 03:00:
+
+```
+cd ~/kridi && php artisan kridi:backup
+```
+
+Copies go to `storage/app/private/backups` (14 kept). Download one from time to time: a backup on the same server doesn't help if the server is lost.
+
+## Rollback
+
+```sh
+php artisan down
+git checkout <previous commit>
+gunzip < ~/kridi-before-v3-YYYY-MM-DD.sql.gz | mysql -h "$DB_HOST" -u "$DB_USERNAME" -p "$DB_DATABASE"
+php artisan optimize && php artisan up
+```
