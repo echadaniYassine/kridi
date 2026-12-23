@@ -26,6 +26,12 @@ Route::post('/locale', function (Request $request) {
     return back();
 })->name('locale');
 
+// Customer's private statement link: no account needed, the long random token is the key
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('/s/{token}', [StatementController::class, 'publicShow'])->name('statement.public');
+    Route::get('/s/{token}/pdf', [StatementController::class, 'publicPdf'])->name('statement.public.pdf');
+});
+
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
@@ -49,4 +55,6 @@ Route::middleware('auth')->group(function () {
         ->name('customers.statement');
     Route::get('customers/{customer}/statement/pdf', [StatementController::class, 'pdf'])
         ->name('customers.statement.pdf');
+    Route::post('customers/{customer}/share', [StatementController::class, 'share'])->name('customers.share');
+    Route::delete('customers/{customer}/share', [StatementController::class, 'unshare'])->name('customers.unshare');
 });

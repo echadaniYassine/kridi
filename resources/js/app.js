@@ -159,3 +159,23 @@ document.querySelectorAll('[data-area-chart]').forEach((chart) => {
     chart.addEventListener('pointerdown', (event) => show(event.clientX));
     chart.addEventListener('pointerleave', hide);
 });
+
+// ---------- Copy a link to the clipboard ----------
+document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-copy]');
+    if (!button) return;
+
+    try {
+        await navigator.clipboard.writeText(button.dataset.copy);
+        const label = button.textContent;
+        button.textContent = button.dataset.copiedLabel || '✓';
+        setTimeout(() => { button.textContent = label; }, 1500);
+    } catch (e) {
+        // no clipboard (old browser, http): select the field so the user can copy by hand
+        button.parentElement.querySelector('input')?.select();
+    }
+});
+
+document.addEventListener('focusin', (event) => {
+    if (event.target.matches('[data-select-on-focus]')) event.target.select();
+});

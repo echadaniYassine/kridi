@@ -5,14 +5,16 @@
     {{-- Always light, like paper, whatever theme the app is in --}}
     <div data-theme="light" class="min-h-dvh bg-paper text-ink print:bg-white">
         <div class="mx-auto flex max-w-2xl flex-wrap items-center gap-2 px-5 pt-5 print:hidden">
-            <a href="{{ route('customers.show', $customer) }}" class="flex h-11 items-center rounded-2xl border border-line bg-surface px-4 text-sm font-bold">
-                {{ __('Retour') }}
-            </a>
+            @if ($backUrl)
+                <a href="{{ $backUrl }}" class="flex h-11 items-center rounded-2xl border border-line bg-surface px-4 text-sm font-bold">
+                    {{ __('Retour') }}
+                </a>
+            @endif
             <span class="flex-1"></span>
             <button type="button" onclick="window.print()" class="h-11 rounded-2xl border border-line bg-surface px-4 text-sm font-bold">
                 {{ __('Imprimer') }}
             </button>
-            <a href="{{ route('customers.statement.pdf', $customer) }}" class="flex h-11 items-center rounded-2xl bg-accent px-4 text-sm font-bold text-on-accent">
+            <a href="{{ $pdfUrl }}" class="flex h-11 items-center rounded-2xl bg-accent px-4 text-sm font-bold text-on-accent">
                 {{ __('Télécharger le PDF') }}
             </a>
         </div>

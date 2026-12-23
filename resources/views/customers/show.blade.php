@@ -91,6 +91,51 @@
         {{ __('Relevé de compte') }}
     </a>
 
+    {{-- Private link: the customer sees their statement on their phone, without an account --}}
+    <section class="card flex flex-col gap-3 p-4">
+        <div class="flex items-center justify-between gap-3">
+            <span class="flex flex-col">
+                <span class="font-bold">{{ __('Lien du relevé') }}</span>
+                <span class="text-xs text-muted">
+                    {{ $customer->share_token ? __('Actif depuis le :date', ['date' => $customer->share_token_created_at->translatedFormat('j M Y')]) : __('Le client voit son solde sur son téléphone, sans compte.') }}
+                </span>
+            </span>
+            @unless ($customer->share_token)
+                <form method="POST" action="{{ route('customers.share', $customer) }}">
+                    @csrf
+                    <button type="submit" class="h-10 rounded-lg border border-line px-3 text-sm font-semibold transition-colors hover:border-accent">{{ __('Créer le lien') }}</button>
+                </form>
+            @endunless
+        </div>
+
+        @if ($customer->share_token)
+            <div class="flex gap-2">
+                <input type="text" readonly value="{{ $customer->shareUrl() }}" aria-label="{{ __('Lien du relevé') }}" dir="ltr"
+                    class="h-10 min-w-0 flex-1 rounded-lg border border-line bg-paper px-3 text-xs text-muted outline-none" data-select-on-focus>
+                <button type="button" data-copy="{{ $customer->shareUrl() }}" data-copied-label="{{ __('Copié') }}"
+                    class="h-10 shrink-0 rounded-lg border border-line px-3 text-sm font-semibold transition-colors hover:border-accent">{{ __('Copier') }}</button>
+            </div>
+            <div class="flex flex-wrap gap-2 text-sm">
+                @if ($customer->phone)
+                    <a href="https://wa.me/{{ $customer->phone }}?text={{ rawurlencode(__('Bonjour :name, voici votre relevé chez :shop : :url', ['name' => $customer->name, 'shop' => $customer->shop->name, 'url' => $customer->shareUrl()])) }}"
+                        target="_blank" rel="noopener" class="font-semibold text-pay hover:underline">{{ __('Envoyer par WhatsApp') }}</a>
+                    <span class="text-line" aria-hidden="true">|</span>
+                @endif
+                <a href="{{ $customer->shareUrl() }}" target="_blank" rel="noopener" class="font-semibold text-accent hover:underline">{{ __('Voir comme le client') }}</a>
+                <span class="flex-1"></span>
+                <form method="POST" action="{{ route('customers.share', $customer) }}" onsubmit="return confirm(@js(__('Créer un nouveau lien ? L’ancien ne marchera plus.')))">
+                    @csrf
+                    <button type="submit" class="font-semibold text-muted hover:underline">{{ __('Nouveau lien') }}</button>
+                </form>
+                <form method="POST" action="{{ route('customers.unshare', $customer) }}">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="font-semibold text-late hover:underline">{{ __('Désactiver') }}</button>
+                </form>
+            </div>
+        @endif
+    </section>
+
     {{-- WhatsApp reminder: opens WhatsApp with the message ready, the owner presses Send --}}
     @if ($reminders['main'] && ! $customer->hasConsent())
         <p class="rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-muted">

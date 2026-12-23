@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\TransactionType;
 use App\Models\Customer;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
@@ -19,7 +20,58 @@ class StatementController extends Controller
     {
         Gate::authorize('view', $customer);
 
-        return view('statements.show', $this->data($customer));
+        return view('statements.show', [
+            ...$this->data($customer),
+            'backUrl' => route('customers.show', $customer),
+            'pdfUrl' => route('customers.statement.pdf', $customer),
+        ]);
+    }
+
+    /** The same statement, opened by the customer from the private link (no login). */
+    public function publicShow(string $token): View
+    {
+        $customer = $this->byToken($token);
+
+        return view('statements.show', [
+            ...$this->data($customer),
+            'backUrl' => null,
+            'pdfUrl' => route('statement.public.pdf', $token),
+        ]);
+    }
+
+    public function publicPdf(string $token): Response
+    {
+        return $this->renderPdf($this->byToken($token));
+    }
+
+    /** Create a private link (or a new one, which kills the old one). */
+    public function share(Customer $customer): RedirectResponse
+    {
+        Gate::authorize('view', $customer);
+
+        $customer->forceFill([
+            'share_token' => Str::random(40),
+            'share_token_created_at' => now(),
+        ])->saveQuietly();
+
+        return back()->with('status', __('Lien du relevé prêt. Envoyez-le au client.'));
+    }
+
+    public function unshare(Customer $customer): RedirectResponse
+    {
+        Gate::authorize('view', $customer);
+
+        $customer->forceFill(['share_token' => null, 'share_token_created_at' => null])->saveQuietly();
+
+        return back()->with('status', __('Lien désactivé. L’ancien lien ne marche plus.'));
+    }
+
+    private function byToken(string $token): Customer
+    {
+        abort_unless(strlen($token) === 40, 404);
+
+        // no one is logged in here, so the shop scope does nothing: the token alone finds the customer
+        return Customer::query()->with('shop')->where('share_token', $token)->firstOrFail();
     }
 
     /** Real PDF file, generated with mPDF (handles Arabic letters and right-to-left). */
@@ -27,6 +79,11 @@ class StatementController extends Controller
     {
         Gate::authorize('view', $customer);
 
+        return $this->renderPdf($customer);
+    }
+
+    private function renderPdf(Customer $customer): Response
+    {
         $tempDir = storage_path('framework/cache/mpdf');
         File::ensureDirectoryExists($tempDir);
 

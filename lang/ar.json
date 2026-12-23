@@ -276,5 +276,20 @@
     "Qui a relancé qui, et pour combien": "من ذكّر من، وبأي مبلغ",
     "Aucune relance pour le moment.": "لا توجد تذكيرات حاليًا.",
     "Dernière relance :when par :name": "آخر تذكير :when بواسطة :name",
-    "Jamais relancé": "لم يتم التذكير قط"
+    "Jamais relancé": "لم يتم التذكير قط",
+    "Lien du relevé prêt. Envoyez-le au client.": "رابط الكشف جاهز. أرسله إلى الزبون.",
+    "Lien désactivé. L’ancien lien ne marche plus.": "تم تعطيل الرابط. الرابط القديم لم يعد يعمل.",
+    "Lien du relevé": "رابط الكشف",
+    "Actif depuis le :date": "نشط منذ :date",
+    "Le client voit son solde sur son téléphone, sans compte.": "يرى الزبون رصيده على هاتفه دون حساب.",
+    "Créer le lien": "إنشاء الرابط",
+    "Copier": "نسخ",
+    "Copié": "تم النسخ",
+    "Bonjour :name, voici votre relevé chez :shop : :url": "مرحبًا :name، هذا كشف حسابك لدى :shop: :url",
+    "Envoyer par WhatsApp": "إرسال عبر واتساب",
+    "Voir comme le client": "عرض كما يراه الزبون",
+    "Créer un nouveau lien ? L’ancien ne marchera plus.": "إنشاء رابط جديد؟ الرابط القديم لن يعمل.",
+    "Nouveau lien": "رابط جديد",
+    "Désactiver": "تعطيل",
+    "Votre relevé : :url": "كشف حسابك: :url"
 }

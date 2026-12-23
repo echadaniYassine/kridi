@@ -30,6 +30,7 @@ class Customer extends Model
             'credit_limit' => 'decimal:2',
             'whatsapp_consent_at' => 'datetime',
             'last_reminded_at' => 'datetime', // from withMax('reminders as last_reminded_at')
+            'share_token_created_at' => 'datetime',
         ];
     }
 
@@ -37,6 +38,12 @@ class Customer extends Model
     public function term(): PaymentTerm
     {
         return $this->payment_term ?? $this->shop?->default_payment_term ?? PaymentTerm::Days30;
+    }
+
+    /** Public link to this customer's statement, or null when sharing is off. */
+    public function shareUrl(): ?string
+    {
+        return $this->share_token ? route('statement.public', $this->share_token) : null;
     }
 
     public function hasConsent(): bool
@@ -106,6 +113,10 @@ class Customer extends Model
             'shop' => $this->shop->name,
             'amount' => Money::format($balance),
         ], $locale);
+
+        if ($link = $this->shareUrl()) {
+            $text .= ' '.__('Votre relevé : :url', ['url' => $link], $locale);
+        }
 
         return 'https://wa.me/'.$this->phone.'?text='.rawurlencode($text);
     }
