@@ -1,0 +1,151 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Actions\RecordOperation;
+use App\Enums\TransactionType;
+use App\Http\Requests\CustomerRequest;
+use App\Models\Customer;
+use App\Models\Transaction;
+use App\Support\CreditStatus;
+use App\Support\Phone;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * The offline app talks to the server here (same site, session login, CSRF token):
+ * - snapshot: every client with balance and status, so the phone can work without internet
+ * - push: what was typed offline (new clients, credits, payments). Each item has a uuid made on the
+ *   phone, so sending the same batch twice never records anything twice. Every kridi rule
+ *   (blocked client, no advance, subscription, permissions) is checked again here: the phone is never trusted.
+ */
+class SyncController extends Controller
+{
+    public const MAX_ITEMS = 200;
+
+    public function snapshot(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $customers = CreditStatus::apply(Customer::query()->withBalance()->with('shop')->orderBy('name')->get());
+
+        return response()->json([
+            'generated_at' => now()->toIso8601String(),
+            'csrf' => csrf_token(),
+            'shop' => [
+                'name' => $user->shop->name,
+                'active' => $user->shop->isActive(),
+                'paid_until' => $user->shop->paid_until?->toDateString(),
+            ],
+            'can' => [
+                'credit' => $user->can('create', [Transaction::class, TransactionType::Credit]),
+                'payment' => $user->can('create', [Transaction::class, TransactionType::Payment]),
+            ],
+            'customers' => $customers->map(fn (Customer $c) => [
+                'id' => $c->id,
+                'uuid' => $c->uuid,
+                'name' => $c->name,
+                'phone' => $c->phone_display,
+                'balance' => number_format((float) $c->balance, 2, '.', ''), // display only; the server keeps decimals
+                'status' => $c->credit_status,
+                'blocked' => (bool) $c->blocked,
+            ])->values(),
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    public function push(Request $request, RecordOperation $record): JsonResponse
+    {
+        $data = $request->validate([
+            'customers' => ['array', 'max:'.self::MAX_ITEMS],
+            'customers.*.uuid' => ['required', 'uuid'],
+            'operations' => ['array', 'max:'.self::MAX_ITEMS],
+            'operations.*.uuid' => ['required', 'uuid'],
+        ]);
+        $user = $request->user();
+        $results = [];
+
+        foreach ($request->input('customers', []) as $item) {
+            $results[] = $this->pushCustomer($request, (array) $item);
+        }
+
+        // oldest first, so a payment typed after a credit finds the credit already there
+        $operations = collect($request->input('operations', []))->sortBy(fn ($op) => ($op['date'] ?? '').($op['at'] ?? ''));
+        foreach ($operations as $item) {
+            $results[] = $this->pushOperation($user, (array) $item, $record);
+        }
+
+        return response()->json(['results' => $results, 'received' => count($data['customers'] ?? []) + count($data['operations'] ?? [])]);
+    }
+
+    private function pushCustomer(Request $request, array $item): array
+    {
+        $uuid = (string) $item['uuid'];
+        if ($existing = Customer::query()->where('uuid', $uuid)->first()) {
+            return ['uuid' => $uuid, 'status' => 'duplicate', 'id' => $existing->id];
+        }
+        if (! $request->user()->shop->isActive()) {
+            return ['uuid' => $uuid, 'status' => 'rejected', 'reason' => __('Abonnement terminé : renouvelez pour ajouter des clients.')];
+        }
+
+        $clean = fn ($v) => trim((string) preg_replace('/\s+/u', ' ', (string) $v));
+        $fields = [
+            'first_name' => $clean($item['first_name'] ?? ''),
+            'last_name' => $clean($item['last_name'] ?? ''),
+            'phone' => Phone::normalize($item['phone'] ?? null),
+            'address' => $clean($item['address'] ?? '') ?: null,
+        ];
+        $validator = Validator::make($fields, CustomerRequest::rulesFor($request->user()->shop_id));
+        if ($validator->fails()) {
+            return ['uuid' => $uuid, 'status' => 'rejected', 'reason' => $validator->errors()->first()];
+        }
+
+        $customer = new Customer($fields);
+        $customer->uuid = $uuid;
+        $customer->save();
+
+        return ['uuid' => $uuid, 'status' => 'ok', 'id' => $customer->id];
+    }
+
+    private function pushOperation($user, array $item, RecordOperation $record): array
+    {
+        $uuid = (string) $item['uuid'];
+
+        $validator = Validator::make($item, [
+            'type' => ['required', 'in:credit,payment'],
+            'amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:99999999.99'],
+            'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', 'after_or_equal:'.today()->subDays(60)->toDateString()],
+            'note' => ['nullable', 'string', 'max:255'],
+            'customer_id' => ['nullable', 'integer'],
+            'customer_uuid' => ['nullable', 'uuid'],
+        ]);
+        if ($validator->fails()) {
+            return ['uuid' => $uuid, 'status' => 'rejected', 'reason' => $validator->errors()->first()];
+        }
+
+        // the shop scope means a client of another shop is simply "not found"
+        $customer = Customer::query()
+            ->when($item['customer_uuid'] ?? null, fn ($q, $cu) => $q->where('uuid', $cu), fn ($q) => $q->whereKey($item['customer_id'] ?? 0))
+            ->first();
+        if (! $customer) {
+            return ['uuid' => $uuid, 'status' => 'rejected', 'reason' => __('Client introuvable.')];
+        }
+
+        $day = Carbon::createFromFormat('Y-m-d', $item['date']);
+        $at = $day->isToday() ? now() : $day->setTime(12, 0);
+
+        try {
+            $existed = Transaction::query()->where('uuid', $uuid)->exists();
+            $transaction = $record->handle($user, $customer, TransactionType::from($item['type']),
+                number_format((float) $item['amount'], 2, '.', ''), $at, $item['note'] ?? null, $uuid);
+        } catch (ValidationException $e) {
+            return ['uuid' => $uuid, 'status' => 'rejected', 'reason' => collect($e->errors())->flatten()->first()];
+        } catch (AuthorizationException) {
+            return ['uuid' => $uuid, 'status' => 'rejected', 'reason' => __('Action non autorisée.')];
+        }
+
+        return ['uuid' => $uuid, 'status' => $existed ? 'duplicate' : 'ok', 'id' => $transaction->id];
+    }
+}

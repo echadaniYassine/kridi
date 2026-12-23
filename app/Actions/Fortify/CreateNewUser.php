@@ -51,6 +51,7 @@ class CreateNewUser implements CreatesNewUsers
                 'name' => $input['shop_name'],
                 'business_type' => BusinessType::from($input['business_type']),
             ]);
+            $shop->forceFill(['paid_until' => today()->addDays(Shop::TRIAL_DAYS)->toDateString()])->save();
 
             $user = new User([
                 'name' => $input['name'],

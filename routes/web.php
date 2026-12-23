@@ -1,14 +1,17 @@
 <?php
 
+use App\Http\Controllers\AdminShopController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StatementController;
+use App\Http\Controllers\SyncController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TeamMemberController;
 use App\Http\Controllers\TransactionController;
+use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +38,8 @@ Route::middleware('throttle:30,1')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/sync/snapshot', [SyncController::class, 'snapshot'])->middleware('throttle:60,1')->name('sync.snapshot');
+    Route::post('/sync', [SyncController::class, 'push'])->middleware('throttle:30,1')->name('sync.push');
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile');
     Route::get('/reminders', [ReminderController::class, 'index'])->name('reminders.index');
@@ -61,4 +66,10 @@ Route::middleware('auth')->group(function () {
         ->name('customers.statement.pdf');
     Route::post('customers/{customer}/share', [StatementController::class, 'share'])->name('customers.share');
     Route::delete('customers/{customer}/share', [StatementController::class, 'unshare'])->name('customers.unshare');
+});
+
+// Platform admin (you): shops and their cash subscriptions. 404 for everyone else.
+Route::middleware(['auth', EnsurePlatformAdmin::class])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/shops', [AdminShopController::class, 'index'])->name('shops.index');
+    Route::post('/shops/{shop}/payments', [AdminShopController::class, 'recordPayment'])->name('shops.payments.store');
 });

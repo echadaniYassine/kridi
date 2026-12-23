@@ -67,6 +67,10 @@ class CustomerController extends Controller
 
     public function store(CustomerRequest $request): RedirectResponse
     {
+        if (! $request->user()->shop->isActive()) {
+            return back()->withInput()->withErrors(['first_name' => __('Abonnement terminé : renouvelez pour ajouter des clients.')]);
+        }
+
         $data = $request->payload();
         $customer = new Customer($data);
         $customer->whatsapp_consent_at = $data['whatsapp_consent_at'];

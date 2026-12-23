@@ -32,6 +32,16 @@ class CustomerRequest extends FormRequest
      */
     public function rules(): array
     {
+        return self::rulesFor($this->user()->shop_id, $this->route('customer'));
+    }
+
+    /**
+     * The same rules for the web form and for clients created offline (sync).
+     *
+     * @return array<string, mixed>
+     */
+    public static function rulesFor(int $shopId, mixed $ignore = null): array
+    {
         return [
             'first_name' => ['required', 'string', 'max:60'],
             'last_name' => ['required', 'string', 'max:60'],
@@ -40,9 +50,9 @@ class CustomerRequest extends FormRequest
                 'regex:/^\d{8,15}$/',
                 // the same phone can't be used twice in one shop (deleted customers don't count)
                 Rule::unique('customers', 'phone')
-                    ->where('shop_id', $this->user()->shop_id)
+                    ->where('shop_id', $shopId)
                     ->whereNull('deleted_at')
-                    ->ignore($this->route('customer')),
+                    ->ignore($ignore),
             ],
             'address' => ['nullable', 'string', 'max:255'],
             'note' => ['nullable', 'string', 'max:500'],

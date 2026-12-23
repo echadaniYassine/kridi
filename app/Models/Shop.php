@@ -23,11 +23,31 @@ class Shop extends Model
     {
         return [
             'business_type' => BusinessType::class,
+            'paid_until' => 'date',
             'cashier_permissions' => 'array',
         ];
     }
 
     /** What cashiers of this shop may do (owner's choice, safe defaults otherwise). */
+    /** Free trial for a new shop, then paid months (cash, entered by the admin). */
+    public const TRIAL_DAYS = 30;
+
+    /** Subscription still running (null = no limit). After it ends the shop can view, export and take payments, not add credit. */
+    public function isActive(): bool
+    {
+        return $this->paid_until === null || $this->paid_until->gte(today());
+    }
+
+    public function daysLeft(): ?int
+    {
+        return $this->paid_until === null ? null : (int) today()->diffInDays($this->paid_until, false);
+    }
+
+    public function subscriptionPayments(): HasMany
+    {
+        return $this->hasMany(SubscriptionPayment::class)->latest('id');
+    }
+
     public function cashierCan(Permission $permission): bool
     {
         $saved = $this->cashier_permissions ?? [];

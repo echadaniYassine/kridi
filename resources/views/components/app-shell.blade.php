@@ -7,6 +7,7 @@
         'new' => 'M12 8v8M8 12h8M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',
         'team' => 'M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6zM9 12l2 2 4-4',
         'reminders' => 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0',
+        'admin' => 'M4 21V8l8-5 8 5v13M9 21v-6h6v6M9 10h.01M15 10h.01',
         'settings' => 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1',
     ];
 
@@ -29,6 +30,9 @@
         $side['team'] = ['route' => 'team.index', 'label' => __('Équipe')];
     }
     $side['settings'] = ['route' => 'settings.edit', 'label' => __('Réglages')];
+    if (auth()->user()->is_admin) {
+        $side['admin'] = ['route' => 'admin.shops.index', 'label' => __('Administration')];
+    }
 
     $user = auth()->user();
     $shop = $user->shop;
@@ -86,6 +90,24 @@
         <div class="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-5 px-5 pt-5 pb-28 lg:px-8 lg:pt-8 lg:pb-12 {{ $wide ? 'lg:max-w-6xl' : 'lg:max-w-2xl' }}">
             @if (session('status'))
                 <p role="status" class="rounded-2xl bg-chip px-4 py-3 text-sm font-medium text-pay">{{ session('status') }}</p>
+            @endif
+
+            {{-- Subscription: a reminder a week before the end, then a clear message --}}
+            @php($daysLeft = $shop->daysLeft())
+            @if ($daysLeft !== null && $daysLeft <= 7)
+                @php($support = config('kridi.support_phone'))
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-4 py-3 text-sm {{ $daysLeft < 0 ? 'border-late/40 bg-late/10' : 'border-line bg-surface' }}">
+                    <span class="flex-1 font-medium {{ $daysLeft < 0 ? 'text-late' : '' }}">
+                        @if ($daysLeft < 0)
+                            {{ __('Abonnement terminé le :date. Vous pouvez voir vos clients et encaisser, mais plus ajouter de crédit.', ['date' => $shop->paid_until->translatedFormat('j M Y')]) }}
+                        @else
+                            {{ trans_choice('Votre abonnement se termine dans :count jour.|Votre abonnement se termine dans :count jours.', $daysLeft) }}
+                        @endif
+                    </span>
+                    @if ($support)
+                        <a href="https://wa.me/{{ $support }}?text={{ rawurlencode(__('Bonjour, je veux renouveler Kridi pour :shop.', ['shop' => $shop->name])) }}" target="_blank" rel="noopener" class="font-semibold text-accent hover:underline">{{ __('Renouveler') }}</a>
+                    @endif
+                </div>
             @endif
 
             {{ $slot }}

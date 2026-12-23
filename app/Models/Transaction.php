@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 #[Fillable(['type', 'amount', 'note', 'occurred_at'])]
 class Transaction extends Model
@@ -36,6 +37,7 @@ class Transaction extends Model
         static::creating(function (Transaction $transaction) {
             $transaction->shop_id = $transaction->customer->shop_id;
             $transaction->created_by ??= Auth::id();
+            $transaction->uuid ??= (string) Str::uuid7(); // a phone offline may have chosen it already
         });
 
         // a month fully paid gets its receipt; a month that is not paid any more loses it

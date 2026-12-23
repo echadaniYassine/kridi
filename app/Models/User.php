@@ -36,6 +36,7 @@ class User extends Authenticatable
             'disabled_at' => 'datetime',
             'last_login_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
+            'is_admin' => 'boolean',
         ];
     }
 

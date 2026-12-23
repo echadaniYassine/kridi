@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 #[Fillable(['first_name', 'last_name', 'phone', 'address', 'note'])]
 class Customer extends Model
@@ -36,6 +37,10 @@ class Customer extends Model
     protected static function booted(): void
     {
         // `name` keeps the full name, so search, lists and PDFs keep working with one column
+        static::creating(function (Customer $customer) {
+            $customer->uuid ??= (string) Str::uuid7(); // a phone offline may have chosen it already
+        });
+
         static::saving(function (Customer $customer) {
             // code that only sets `name` (imports, old tests): split it the same way the migration did
             $onlyName = $customer->isDirty('name') && ! $customer->isDirty(['first_name', 'last_name']);
