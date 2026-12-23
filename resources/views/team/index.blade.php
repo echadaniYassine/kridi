@@ -15,13 +15,21 @@
     <section class="card overflow-hidden">
         @foreach ($members as $member)
             <div class="flex items-center gap-3 border-b border-line px-4 py-3">
-                <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-chip text-sm font-bold">
-                    {{ mb_strtoupper(mb_substr($member->name, 0, 2)) }}
-                </span>
-                <div class="flex min-w-0 flex-1 flex-col">
-                    <span class="truncate font-bold">{{ $member->is(auth()->user()) ? __('Vous') : $member->name }}</span>
-                    <span class="truncate text-sm text-muted" dir="ltr">{{ $member->email }}</span>
-                </div>
+                <a href="{{ route('team.members.show', $member) }}" class="group flex min-w-0 flex-1 items-center gap-3">
+                    <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-chip text-sm font-bold">
+                        {{ mb_strtoupper(mb_substr($member->name, 0, 2)) }}
+                    </span>
+                    <span class="flex min-w-0 flex-1 flex-col">
+                        <span class="truncate font-bold group-hover:underline">{{ $member->is(auth()->user()) ? __('Vous') : $member->name }}</span>
+                        @php($month = $monthly[$member->id] ?? collect())
+                        <span class="truncate text-xs text-muted">
+                            {{ __('Ce mois') }} :
+                            <span class="text-debt" dir="ltr">+ {{ App\Support\Money::format($month['credit'] ?? 0) }}</span> ·
+                            <span class="text-pay" dir="ltr">− {{ App\Support\Money::format($month['payment'] ?? 0) }}</span>
+                        </span>
+                    </span>
+                    <svg class="size-4 shrink-0 text-muted rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </a>
                 @if ($member->isOwner())
                     <span class="rounded-full bg-chip px-2.5 py-1 text-xs font-bold text-accent">{{ Role::Owner->label() }}</span>
                 @else

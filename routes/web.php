@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StatementController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\TeamMemberController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Http\Request;
@@ -30,6 +31,9 @@ Route::middleware('auth')->group(function () {
     Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile');
     Route::get('/team', [TeamController::class, 'index'])->name('team.index');
     Route::post('/team/members', [TeamController::class, 'storeMember'])->name('team.members.store');
+    Route::get('/team/members/{member}', [TeamMemberController::class, 'show'])->name('team.members.show');
+    Route::get('/team/members/{member}/report.csv', [TeamMemberController::class, 'csv'])->name('team.members.csv');
+    Route::get('/team/members/{member}/report.pdf', [TeamMemberController::class, 'pdf'])->name('team.members.pdf');
     Route::patch('/team/members/{member}/access', [TeamController::class, 'disableMember'])->name('team.members.access');
     Route::put('/team/permissions', [TeamController::class, 'updatePermissions'])->name('team.permissions');
     Route::put('/settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password');

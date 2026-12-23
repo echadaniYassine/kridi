@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Permission;
 use App\Enums\Role;
 use App\Models\ActivityLog;
+use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,6 +29,16 @@ class TeamController extends Controller
                 'permission' => $p,
                 'on' => $shop->cashierCan($p),
             ]),
+            // This month, per member: what they lent and what they collected
+            'monthly' => Transaction::query()
+                ->where('occurred_at', '>=', now()->startOfMonth())
+                ->whereNotNull('created_by')
+                ->selectRaw('created_by, type, SUM(amount) as total')
+                ->groupBy('created_by', 'type')
+                ->toBase()
+                ->get()
+                ->groupBy('created_by')
+                ->map(fn ($rows) => $rows->pluck('total', 'type')),
             'log' => ActivityLog::query()->with('user')->latest('created_at')->latest('id')->limit(30)->get(),
         ]);
     }

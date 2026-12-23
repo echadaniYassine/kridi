@@ -33,6 +33,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => Role::class,
             'disabled_at' => 'datetime',
+            'last_login_at' => 'datetime',
         ];
     }
 

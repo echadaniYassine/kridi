@@ -1,4 +1,4 @@
-@props(['series', 'range', 'ranges', 'period'])
+@props(['series', 'range', 'ranges', 'period', 'rangeRoute' => 'dashboard', 'rangeParams' => []])
 @use('App\Support\Money')
 
 @php
@@ -47,7 +47,7 @@
         </div>
         <nav class="flex rounded-lg border border-line p-0.5 text-xs font-medium" aria-label="{{ __('Période') }}">
             @foreach ($ranges as $option)
-                <a href="{{ route('dashboard', ['range' => $option]) }}" @if ($option === $range) aria-current="true" @endif
+                <a href="{{ route($rangeRoute, [...$rangeParams, 'range' => $option]) }}" @if ($option === $range) aria-current="true" @endif
                     class="rounded-md px-2.5 py-1 {{ $option === $range ? 'bg-chip text-ink' : 'text-muted hover:text-ink' }}">
                     {{ __(':days j', ['days' => $option]) }}
                 </a>

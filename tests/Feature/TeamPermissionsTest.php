@@ -30,7 +30,7 @@ class TeamPermissionsTest extends TestCase
 
     public function test_only_the_owner_opens_the_team_page(): void
     {
-        $this->actingAs($this->owner)->get(route('team.index'))->assertOk()->assertSee($this->cashier->email);
+        $this->actingAs($this->owner)->get(route('team.index'))->assertOk()->assertSee($this->cashier->name)->assertSee(route('team.members.show', $this->cashier));
         $this->actingAs($this->cashier)->get(route('team.index'))->assertForbidden();
     }
 
