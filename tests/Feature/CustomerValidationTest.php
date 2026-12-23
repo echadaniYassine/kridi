@@ -29,7 +29,7 @@ class CustomerValidationTest extends TestCase
     public function test_the_same_phone_cannot_be_used_twice_in_one_shop(): void
     {
         $me = User::factory()->create();
-        Customer::factory()->for($me)->create(['phone' => '212612345678']);
+        Customer::factory()->for($me->shop)->create(['phone' => '212612345678']);
 
         // typed differently, but it is the same number
         $this->actingAs($me)
@@ -39,7 +39,7 @@ class CustomerValidationTest extends TestCase
 
     public function test_two_shops_can_have_the_same_customer_phone(): void
     {
-        Customer::factory()->for(User::factory())->create(['phone' => '212612345678']);
+        Customer::factory()->create(['phone' => '212612345678']);
         $me = User::factory()->create();
 
         $this->actingAs($me)
@@ -52,7 +52,7 @@ class CustomerValidationTest extends TestCase
     public function test_a_customer_can_keep_their_own_phone_when_edited(): void
     {
         $me = User::factory()->create();
-        $customer = Customer::factory()->for($me)->create(['phone' => '212612345678']);
+        $customer = Customer::factory()->for($me->shop)->create(['phone' => '212612345678']);
 
         $this->actingAs($me)
             ->put(route('customers.update', $customer), ['name' => 'Nouveau Nom', 'phone' => '0612345678'])
@@ -64,7 +64,7 @@ class CustomerValidationTest extends TestCase
     public function test_deleting_a_customer_keeps_the_row(): void
     {
         $me = User::factory()->create();
-        $customer = Customer::factory()->for($me)->create();
+        $customer = Customer::factory()->for($me->shop)->create();
 
         $this->actingAs($me)->delete(route('customers.destroy', $customer))->assertRedirect(route('customers.index'));
 

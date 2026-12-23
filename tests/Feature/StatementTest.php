@@ -15,7 +15,7 @@ class StatementTest extends TestCase
     public function test_statement_page_shows_the_running_balance(): void
     {
         $me = User::factory()->create();
-        $customer = Customer::factory()->for($me)->create(['name' => 'Fatima']);
+        $customer = Customer::factory()->for($me->shop)->create(['name' => 'Fatima']);
         Transaction::factory()->for($customer)->credit('100.00')->create(['occurred_at' => now()->subDays(3)]);
         Transaction::factory()->for($customer)->credit('50.50')->create(['occurred_at' => now()->subDays(2)]);
         Transaction::factory()->for($customer)->payment('30.00')->create(['occurred_at' => now()->subDay()]);
@@ -30,7 +30,7 @@ class StatementTest extends TestCase
     public function test_pdf_download_is_a_real_pdf(): void
     {
         $me = User::factory()->create();
-        $customer = Customer::factory()->for($me)->create(['name' => 'فاطمة الزهراء']);
+        $customer = Customer::factory()->for($me->shop)->create(['name' => 'فاطمة الزهراء']);
         Transaction::factory()->for($customer)->credit('85.00')->create();
 
         $response = $this->actingAs($me)->get(route('customers.statement.pdf', $customer));
@@ -42,7 +42,7 @@ class StatementTest extends TestCase
     public function test_another_shop_cannot_read_the_statement(): void
     {
         $me = User::factory()->create();
-        $theirs = Customer::factory()->for(User::factory())->create();
+        $theirs = Customer::factory()->create();
 
         $this->actingAs($me)->get(route('customers.statement', $theirs))->assertNotFound();
         $this->actingAs($me)->get(route('customers.statement.pdf', $theirs))->assertNotFound();

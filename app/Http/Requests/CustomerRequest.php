@@ -33,7 +33,7 @@ class CustomerRequest extends FormRequest
                 'regex:/^\d{8,15}$/',
                 // the same phone can't be used twice in one shop (deleted customers don't count)
                 Rule::unique('customers', 'phone')
-                    ->where('user_id', $this->user()->id)
+                    ->where('shop_id', $this->user()->shop_id)
                     ->whereNull('deleted_at')
                     ->ignore($this->route('customer')),
             ],

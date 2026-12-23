@@ -2,8 +2,12 @@
 
 namespace App\Actions\Fortify;
 
+use App\Enums\BusinessType;
+use App\Enums\Role;
 use App\Http\Middleware\SetLocale;
+use App\Models\Shop;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -15,7 +19,7 @@ class CreateNewUser implements CreatesNewUsers
     use PasswordValidationRules;
 
     /**
-     * Validate and create a newly registered shop owner.
+     * Sign-up creates the shop and its owner together.
      *
      * @param  array<string, string>  $input
      *
@@ -36,17 +40,29 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
         ])->validate();
 
-        // The shop starts in the language the owner used to sign up
+        // The account starts in the language the owner used to sign up
         $locale = in_array(app()->getLocale(), SetLocale::SUPPORTED, true)
             ? app()->getLocale()
             : 'fr';
 
-        return User::create([
-            'name' => $input['name'],
-            'shop_name' => $input['shop_name'],
-            'locale' => $locale,
-            'email' => $input['email'],
-            'password' => Hash::make($input['password']),
-        ]);
+        return DB::transaction(function () use ($input, $locale) {
+            $shop = Shop::create([
+                'name' => $input['shop_name'],
+                'business_type' => BusinessType::Other,
+            ]);
+
+            $user = new User([
+                'name' => $input['name'],
+                'locale' => $locale,
+                'email' => $input['email'],
+                'password' => Hash::make($input['password']),
+            ]);
+            // shop and role are never mass-assigned
+            $user->shop()->associate($shop);
+            $user->role = Role::Owner;
+            $user->save();
+
+            return $user;
+        });
     }
 }

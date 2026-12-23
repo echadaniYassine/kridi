@@ -26,7 +26,7 @@
     <table width="100%">
         <tr>
             <td style="text-align: {{ $start }}; vertical-align: top;">
-                <h1>{{ $shop->shop_name }}</h1>
+                <h1>{{ $shop->name }}</h1>
                 <div class="muted">{{ __('Relevé de compte') }}</div>
             </td>
             <td style="text-align: {{ $end }}; vertical-align: top;">

@@ -13,7 +13,7 @@ class SettingsTest extends TestCase
 
     public function test_owner_can_change_shop_name_and_language(): void
     {
-        $user = User::factory()->create(['shop_name' => 'Ancien Nom', 'locale' => 'fr']);
+        $user = User::factory()->withShopName('Ancien Nom')->create(['locale' => 'fr']);
 
         $this->actingAs($user)
             ->put(route('settings.profile'), [

@@ -15,7 +15,7 @@ class TransactionTest extends TestCase
     public function test_balance_is_credits_minus_payments_and_ignores_deleted_rows(): void
     {
         $me = User::factory()->create();
-        $customer = Customer::factory()->for($me)->create();
+        $customer = Customer::factory()->for($me->shop)->create();
 
         Transaction::factory()->for($customer)->credit('100.10')->create();
         Transaction::factory()->for($customer)->credit('0.20')->create();
@@ -30,7 +30,7 @@ class TransactionTest extends TestCase
     public function test_owner_can_record_a_credit_with_a_comma_amount(): void
     {
         $me = User::factory()->create();
-        $customer = Customer::factory()->for($me)->create();
+        $customer = Customer::factory()->for($me->shop)->create();
 
         $this->actingAs($me)
             ->post(route('customers.transactions.store', $customer), [
@@ -43,7 +43,7 @@ class TransactionTest extends TestCase
 
         $this->assertDatabaseHas('transactions', [
             'customer_id' => $customer->id,
-            'user_id' => $me->id,
+            'shop_id' => $me->shop_id,
             'type' => 'credit',
             'amount' => '1250.50',
         ]);
@@ -52,7 +52,7 @@ class TransactionTest extends TestCase
     public function test_invalid_amounts_and_future_dates_are_rejected(): void
     {
         $me = User::factory()->create();
-        $customer = Customer::factory()->for($me)->create();
+        $customer = Customer::factory()->for($me->shop)->create();
         $url = route('customers.transactions.store', $customer);
         $today = now()->format('Y-m-d');
 
@@ -69,7 +69,7 @@ class TransactionTest extends TestCase
     public function test_owner_cannot_touch_another_shops_customer_or_transaction(): void
     {
         $me = User::factory()->create();
-        $theirCustomer = Customer::factory()->for(User::factory())->create();
+        $theirCustomer = Customer::factory()->create();
         $theirTransaction = Transaction::factory()->for($theirCustomer)->create();
 
         $this->actingAs($me);

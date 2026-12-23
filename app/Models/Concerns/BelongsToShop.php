@@ -2,7 +2,7 @@
 
 namespace App\Models\Concerns;
 
-use App\Models\User;
+use App\Models\Shop;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,28 +10,29 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * Every model that belongs to a shop uses this trait:
- * - queries only return the logged-in shop's rows (global scope)
- * - new rows get the logged-in shop's user_id automatically
+ * - queries only return the logged-in user's shop rows (global scope)
+ * - new rows get the logged-in user's shop_id automatically
+ * Owner and cashiers of the same shop see the same data.
  */
 trait BelongsToShop
 {
     protected static function bootBelongsToShop(): void
     {
         static::addGlobalScope('shop', function (Builder $query) {
-            if ($userId = Auth::id()) {
-                $query->where($query->qualifyColumn('user_id'), $userId);
+            if ($shopId = Auth::user()?->shop_id) {
+                $query->where($query->qualifyColumn('shop_id'), $shopId);
             }
         });
 
         static::creating(function (Model $model) {
-            if (! $model->user_id && Auth::id()) {
-                $model->user_id = Auth::id();
+            if (! $model->shop_id && ($shopId = Auth::user()?->shop_id)) {
+                $model->shop_id = $shopId;
             }
         });
     }
 
-    public function user(): BelongsTo
+    public function shop(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(Shop::class);
     }
 }

@@ -75,7 +75,7 @@ class Customer extends Model
 
         $text = __('Bonjour :name, c’est :shop. Petit rappel : votre crédit chez nous est de :amount DH. Merci !', [
             'name' => $this->name,
-            'shop' => $this->user->shop_name,
+            'shop' => $this->shop->name,
             'amount' => Money::format($balance),
         ], $locale);
 
