@@ -143,7 +143,7 @@
                 @endif
                 <a href="{{ $customer->shareUrl() }}" target="_blank" rel="noopener" class="font-semibold text-accent hover:underline">{{ __('Voir comme le client') }}</a>
                 <span class="flex-1"></span>
-                <form method="POST" action="{{ route('customers.share', $customer) }}" onsubmit="return confirm(@js(__('Créer un nouveau lien ? L’ancien ne marchera plus.')))">
+                <form method="POST" action="{{ route('customers.share', $customer) }}" data-confirm="{{ __('Créer un nouveau lien ? L’ancien ne marchera plus.') }}">
                     @csrf
                     <button type="submit" class="font-semibold text-muted hover:underline">{{ __('Nouveau lien') }}</button>
                 </form>

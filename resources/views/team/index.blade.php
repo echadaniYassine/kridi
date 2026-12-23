@@ -34,7 +34,7 @@
                     <span class="rounded-full bg-chip px-2.5 py-1 text-xs font-bold text-accent">{{ Role::Owner->label() }}</span>
                 @else
                     <form method="POST" action="{{ route('team.members.access', $member) }}"
-                        @unless ($member->isDisabled()) onsubmit="return confirm(@js(__('Retirer l’accès de ce caissier ? Son historique reste visible.')))" @endunless>
+                        @unless ($member->isDisabled()) data-confirm="{{ __('Retirer l’accès de ce caissier ? Son historique reste visible.') }}" @endunless>
                         @csrf
                         @method('PATCH')
                         <button type="submit" class="min-h-11 rounded-full bg-chip px-3 text-xs font-bold {{ $member->isDisabled() ? 'text-muted' : 'text-pay' }}">

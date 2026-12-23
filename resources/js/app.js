@@ -63,6 +63,17 @@ document.addEventListener('change', (event) => {
 
 document.querySelectorAll('form').forEach(updateBalancePreview);
 
+// ---------- Confirm before a risky action, print button ----------
+// (no inline onclick/onsubmit: the Content-Security-Policy forbids inline scripts)
+document.addEventListener('submit', (event) => {
+    const message = event.target.dataset.confirm;
+    if (message && !window.confirm(message)) event.preventDefault();
+}, true);
+
+document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-print]')) window.print();
+});
+
 // ---------- No double saves ----------
 // After the first tap on Save, the form's buttons are disabled, so a slow
 // connection can't record the same credit twice. Only POST forms: GET forms

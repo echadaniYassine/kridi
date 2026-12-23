@@ -17,7 +17,7 @@
     </form>
 
     <form method="POST" action="{{ route('customers.destroy', $customer) }}"
-        onsubmit="return confirm(@js(__('Supprimer ce client ? Son historique reste enregistré.')))">
+        data-confirm="{{ __('Supprimer ce client ? Son historique reste enregistré.') }}">
         @csrf
         @method('DELETE')
         <button type="submit" class="h-12 w-full rounded-2xl border border-line font-bold text-debt">

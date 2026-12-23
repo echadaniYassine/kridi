@@ -406,5 +406,21 @@
     "Montant pour ce mois": "المبلغ لهذا الشهر",
     "Mot de passe changé. Donnez-le à :name en personne.": "تم تغيير كلمة المرور. سلّمها لـ :name شخصيًا.",
     "Nouveau mot de passe pour :name": "كلمة مرور جديدة لـ :name",
-    "Ses autres sessions sont fermées : il devra se reconnecter avec ce mot de passe.": "تُغلق جلساته الأخرى: عليه الدخول من جديد بهذه الكلمة."
+    "Ses autres sessions sont fermées : il devra se reconnecter avec ce mot de passe.": "تُغلق جلساته الأخرى: عليه الدخول من جديد بهذه الكلمة.",
+    "Confirmez votre mot de passe": "أكّد كلمة المرور",
+    "Pour votre sécurité, retapez votre mot de passe avant de continuer.": "من أجل أمانك، أعد كتابة كلمة المرور قبل المتابعة.",
+    "Confirmer": "تأكيد",
+    "Vérification en deux étapes": "التحقق بخطوتين",
+    "Ouvrez votre application d’authentification et tapez le code à 6 chiffres.": "افتح تطبيق المصادقة واكتب الرمز المكون من 6 أرقام.",
+    "Code": "الرمز",
+    "Téléphone perdu ? Utiliser un code de secours": "ضاع الهاتف؟ استعمل رمز الطوارئ",
+    "Code de secours": "رمز الطوارئ",
+    "Vérifier": "تحقق",
+    "En plus du mot de passe, un code de 6 chiffres de Google Authenticator (ou une autre app). Recommandé pour le propriétaire.": "إضافة إلى كلمة المرور، رمز من 6 أرقام من Google Authenticator (أو تطبيق آخر). موصى به للمالك.",
+    "Activer": "تفعيل",
+    "1. Scannez ce code avec l’app. 2. Tapez le code affiché.": "1. امسح هذا الرمز بالتطبيق. 2. اكتب الرمز الظاهر.",
+    "Activée": "مفعّل",
+    "Codes de secours : gardez-les sur papier. Chaque code marche une fois si vous perdez votre téléphone.": "رموز الطوارئ: احتفظ بها على ورق. كل رمز يعمل مرة واحدة إذا ضاع هاتفك.",
+    "Nouveaux codes de secours": "رموز طوارئ جديدة",
+    "Désactiver la vérification en deux étapes ?": "إلغاء التحقق بخطوتين؟"
 }

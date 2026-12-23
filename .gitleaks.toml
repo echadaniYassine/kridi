@@ -1,0 +1,7 @@
+# Secret scanning config: `gitleaks git .` must report nothing.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake passwords used only by the automated tests"
+paths = ['''^tests/''']

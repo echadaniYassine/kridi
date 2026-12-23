@@ -11,7 +11,7 @@
                 </a>
             @endif
             <span class="flex-1"></span>
-            <button type="button" onclick="window.print()" class="h-11 rounded-2xl border border-line bg-surface px-4 text-sm font-bold">
+            <button type="button" data-print class="h-11 rounded-2xl border border-line bg-surface px-4 text-sm font-bold">
                 {{ __('Imprimer') }}
             </button>
             <a href="{{ $pdfUrl }}" class="flex h-11 items-center rounded-2xl bg-accent px-4 text-sm font-bold text-on-accent">

@@ -20,7 +20,7 @@
     </form>
 
     <form method="POST" action="{{ route('transactions.destroy', $transaction) }}"
-        onsubmit="return confirm(@js(__('Supprimer cette opération ? Elle ne comptera plus dans le solde.')))">
+        data-confirm="{{ __('Supprimer cette opération ? Elle ne comptera plus dans le solde.') }}">
         @csrf
         @method('DELETE')
         <button type="submit" class="h-12 w-full rounded-2xl border border-line font-bold text-debt">
