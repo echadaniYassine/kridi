@@ -36,7 +36,7 @@
     <section class="card flex flex-col gap-1.5 p-5 lg:hidden">
         <span class="text-sm font-medium text-muted">{{ __('Total à recevoir') }}</span>
         <p class="font-display text-4xl font-extrabold leading-tight" dir="ltr">
-            {{ Money::format($total) }} <span class="text-xl text-muted">{{ __('DH') }}</span>
+            <span data-count-up>{{ Money::format($total) }}</span> <span class="text-xl text-muted">{{ __('DH') }}</span>
         </p>
         <div class="mt-2 flex flex-wrap gap-2 text-sm font-medium">
             <span class="rounded-full bg-chip px-3 py-1.5 text-debt">{{ __(':count clients doivent', ['count' => $debtors]) }}</span>
@@ -55,9 +55,9 @@
     ])
     <div class="hidden grid-cols-4 gap-4 lg:grid">
         @foreach ($kpis as $kpi)
-            <div class="card flex flex-col gap-1 px-5 py-4">
+            <div class="card kpi flex flex-col gap-1 px-5 py-4">
                 <span class="text-sm text-muted">{{ $kpi['label'] }}</span>
-                <span class="font-display text-2xl font-extrabold tabular-nums {{ $kpi['class'] }}" dir="ltr">{{ $kpi['value'] }}</span>
+                <span class="font-display text-2xl font-extrabold tabular-nums {{ $kpi['class'] }}" dir="ltr" data-count-up>{{ $kpi['value'] }}</span>
             </div>
         @endforeach
     </div>
@@ -71,6 +71,11 @@
             class="flex h-13 items-center justify-center rounded-2xl border border-line bg-surface font-bold">
             {{ __('Nouveau client') }}
         </a>
+    </div>
+
+    <div class="flex flex-col gap-5 lg:grid lg:grid-cols-3 lg:gap-6">
+        <x-charts.flow :days="$days" class="lg:col-span-2" />
+        <x-charts.split :split="$split" :total="$total" />
     </div>
 
     <div class="flex flex-col gap-5 lg:grid lg:grid-cols-3 lg:items-start lg:gap-6">

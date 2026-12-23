@@ -182,5 +182,12 @@
     "Dernière opération": "آخر عملية",
     "Actions": "إجراءات",
     "Relancer": "تذكير",
-    "Ouvrir": "فتح"
+    "Ouvrir": "فتح",
+    "Crédits et paiements": "الديون والمدفوعات",
+    "14 derniers jours": "آخر 14 يومًا",
+    "Crédits :credit DH, paiements :payment DH sur 14 jours": "ديون :credit درهم، مدفوعات :payment درهم خلال 14 يومًا",
+    "Aujourd’hui": "اليوم",
+    "Qui doit quoi": "من عليه ماذا",
+    "Part de chaque client dans le total": "حصة كل زبون من المجموع",
+    "Autres clients": "زبناء آخرون"
 }

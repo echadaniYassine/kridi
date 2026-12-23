@@ -114,3 +114,25 @@ document.addEventListener('keydown', (event) => {
     search.focus();
     search.select();
 });
+
+// ---------- Dashboard: numbers count up when the page opens ----------
+// The final text always comes from the server; the animation only counts toward it.
+document.querySelectorAll('[data-count-up]').forEach((element) => {
+    const finalText = element.textContent.trim();
+    const target = parseAmount(finalText.replace(/[^\d,.\-]/g, ''));
+    const suffix = finalText.replace(/^[\d\s  ,.\-]+/, '');
+    const decimals = finalText.includes(',') ? 2 : 0;
+    if (!target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const start = performance.now();
+    const duration = 900;
+    const step = (now) => {
+        const t = Math.min(1, (now - start) / duration);
+        const value = target * (1 - Math.pow(1 - t, 3));
+        element.textContent = t < 1
+            ? (decimals ? formatAmount(value) : Math.round(value).toString()) + suffix
+            : finalText;
+        if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+});
