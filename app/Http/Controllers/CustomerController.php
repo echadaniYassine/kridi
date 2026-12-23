@@ -19,6 +19,8 @@ class CustomerController extends Controller
 
         $customers = Customer::query()
             ->withBalance()
+            ->withMax('transactions as last_at', 'occurred_at')
+            ->with('shop')
             ->when($search !== '', function ($query) use ($search, $digits) {
                 $query->where(function ($where) use ($search, $digits) {
                     $where->where('name', 'like', '%'.$search.'%');

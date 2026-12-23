@@ -1,5 +1,5 @@
 @use('App\Enums\Role')
-<x-app-shell :title="__('Équipe')" active="settings">
+<x-app-shell :title="__('Équipe')" active="team">
     <header class="flex items-center gap-3">
         <a href="{{ route('settings.edit') }}" aria-label="{{ __('Retour aux réglages') }}"
             class="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface">

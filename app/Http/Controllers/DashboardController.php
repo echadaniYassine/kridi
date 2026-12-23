@@ -24,17 +24,31 @@ class DashboardController extends Controller
             ->whereDate('occurred_at', today())
             ->sum('amount');
 
+        $receivedMonth = Transaction::query()
+            ->where('type', TransactionType::Payment)
+            ->where('occurred_at', '>=', now()->startOfMonth())
+            ->sum('amount');
+
+        $topDebtors = Customer::query()
+            ->withBalance()
+            ->orderByDesc('balance')
+            ->limit(5)
+            ->get()
+            ->filter(fn (Customer $customer) => (float) $customer->balance > 0);
+
         $recent = Transaction::query()
             ->with('customer')
             ->latest('occurred_at')
             ->latest('id')
-            ->limit(8)
+            ->limit(10)
             ->get();
 
         return view('dashboard', [
             'total' => (string) $debt->total,
             'debtors' => (int) $debt->debtors,
             'receivedToday' => (string) $receivedToday,
+            'receivedMonth' => (string) $receivedMonth,
+            'topDebtors' => $topDebtors,
             'recent' => $recent,
         ]);
     }

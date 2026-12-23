@@ -3,7 +3,7 @@
 @use('App\Support\Money')
 @php($owes = (float) $totals['balance'] > 0)
 
-<x-app-shell :title="$customer->name" active="customers">
+<x-app-shell :title="$customer->name" active="customers" wide>
     <header class="flex items-center justify-between gap-3">
         <a href="{{ route('customers.index') }}" aria-label="{{ __('Retour aux clients') }}"
             class="flex size-11 items-center justify-center rounded-2xl border border-line bg-surface">
@@ -17,6 +17,8 @@
         @endcan
     </header>
 
+    <div class="flex flex-col gap-5 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+    <div class="flex flex-col gap-5 lg:sticky lg:top-8">
     <div class="flex items-center gap-3">
         <span class="flex size-13 shrink-0 items-center justify-center rounded-full bg-chip text-lg font-bold">{{ $customer->initials }}</span>
         <div class="flex min-w-0 flex-col">
@@ -84,7 +86,9 @@
         <p class="card p-4 text-sm text-muted">{{ $customer->note }}</p>
     @endif
 
-    <section class="flex flex-col">
+    </div>
+
+    <section class="flex flex-col lg:card lg:px-5 lg:py-4">
         <h2 class="mb-1 text-lg">{{ __('Historique') }}</h2>
 
         @forelse ($transactions as $transaction)
@@ -124,4 +128,5 @@
             </nav>
         @endif
     </section>
+    </div>
 </x-app-shell>

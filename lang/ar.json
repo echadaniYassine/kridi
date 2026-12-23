@@ -169,5 +169,18 @@
     "Rien pour le moment. Chaque ajout, modification ou suppression apparaîtra ici.": "لا شيء حاليًا. ستظهر هنا كل إضافة أو تعديل أو حذف.",
     "Caissiers, droits et journal d’activité": "أمناء الصندوق، الصلاحيات وسجل النشاط",
     "Mon compte": "حسابي",
-    "par :name": "بواسطة :name"
+    "par :name": "بواسطة :name",
+    "Clients qui doivent": "زبناء عليهم دين",
+    "Reçu aujourd’hui": "المقبوض اليوم",
+    "Encaissé ce mois": "المقبوض هذا الشهر",
+    "Doivent le plus": "الأكثر دينًا",
+    "Personne ne doit rien.": "لا أحد عليه دين.",
+    "Voir tous les clients": "عرض جميع الزبناء",
+    "Client": "الزبون",
+    "Téléphone": "الهاتف",
+    "Statut": "الحالة",
+    "Dernière opération": "آخر عملية",
+    "Actions": "إجراءات",
+    "Relancer": "تذكير",
+    "Ouvrir": "فتح"
 }
