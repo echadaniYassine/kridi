@@ -1,6 +1,6 @@
 # Deploying v3 (alwaysdata)
 
-The live site runs `master`. v3 is on `feat/v3-real`. Run these in the alwaysdata SSH console, from the app folder.
+The live site runs `master`. v3 is on `feat/v3-real`: merge its pull request into `master` on GitHub first (a normal merge commit; the branch has no conflicts with master). Then run these in the alwaysdata SSH console, from the app folder.
 
 ## 1. Back up the database first
 
@@ -12,9 +12,8 @@ mysqldump --single-transaction --routines -h "$DB_HOST" -u "$DB_USERNAME" -p "$D
 
 ```sh
 php artisan down
-git fetch origin
 git checkout master
-git merge --ff-only origin/feat/v3-real   # or merge the pull request on GitHub, then: git pull
+git pull --ff-only origin master          # after the v3 pull request is merged into master on GitHub
 composer install --no-dev --optimize-autoloader
 php artisan migrate --force
 php artisan kridi:receipts                  # makes receipts for months already paid
