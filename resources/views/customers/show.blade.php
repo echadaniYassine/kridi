@@ -186,6 +186,32 @@
         </a>
     @endif
 
+    {{-- One receipt per fully paid month, made automatically (like a Redal or Orange bill) --}}
+    @if ($receipts->isNotEmpty())
+        @php($otherLang = app()->getLocale() === 'ar' ? 'fr' : 'ar')
+        <section class="card flex flex-col overflow-hidden">
+            <header class="px-4 pt-4 pb-2">
+                <span class="font-bold">{{ __('Reçus mensuels') }}</span>
+            </header>
+            @foreach ($receipts as $receipt)
+                <div class="flex items-center gap-3 border-t border-line px-4 py-3 text-sm">
+                    <span class="flex min-w-0 flex-1 flex-col">
+                        <span class="font-medium">{{ ucfirst($receipt->month->translatedFormat('F Y')) }} · <span class="tabular-nums" dir="ltr">{{ Money::format($receipt->credit_total) }} {{ __('DH') }}</span></span>
+                        <span class="text-xs {{ $receipt->onTime() ? 'text-pay' : 'text-late' }}">
+                            {{ __('Payé le :date', ['date' => $receipt->paid_at->translatedFormat('j M Y')]) }} ·
+                            {{ $receipt->onTime() ? __('à temps') : trans_choice(':count jour de retard|:count jours de retard', $receipt->days_late) }}
+                        </span>
+                    </span>
+                    <a href="{{ route('customers.receipts.pdf', [$customer, $receipt]) }}" target="_blank" rel="noopener"
+                        class="flex h-9 items-center rounded-lg border border-line px-3 font-semibold hover:border-accent">PDF</a>
+                    <a href="{{ route('customers.receipts.pdf', [$customer, $receipt, 'lang' => $otherLang]) }}" target="_blank" rel="noopener"
+                        lang="{{ $otherLang }}" aria-label="{{ __('PDF en :lang', ['lang' => $otherLang === 'ar' ? 'العربية' : 'Français']) }}"
+                        class="flex h-9 items-center rounded-lg px-2 text-xs font-semibold text-muted hover:text-accent">{{ $otherLang === 'ar' ? 'عربي' : 'FR' }}</a>
+                </div>
+            @endforeach
+        </section>
+    @endif
+
     @if ($customer->note)
         <p class="card p-4 text-sm text-muted">{{ $customer->note }}</p>
     @endif

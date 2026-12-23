@@ -389,5 +389,19 @@
     "Le crédit du mois est à payer avant le 5 du mois suivant.": "كريدي الشهر يُؤدى قبل يوم 5 من الشهر الموالي.",
     "Nom de famille": "الاسم العائلي",
     "nom de famille": "الاسم العائلي",
-    "Date limite dépassée": "انتهى الأجل"
+    "Date limite dépassée": "انتهى الأجل",
+    "Reçu": "وصل",
+    "PDF en :lang": "PDF بـ :lang",
+    "Reçus mensuels": "الوصولات الشهرية",
+    "Payé le :date": "أُدي في :date",
+    "à temps": "في الوقت",
+    ":count jour de retard|:count jours de retard": "تأخر :count يوم|تأخر :count أيام",
+    "Reçu de paiement": "وصل الأداء",
+    "Crédit du mois": "كريدي الشهر",
+    "À payer avant le": "يُؤدى قبل",
+    "Payé le": "أُدي في",
+    "PAYÉ · à temps": "مؤدى · في الوقت",
+    "PAYÉ · :count jour de retard|PAYÉ · :count jours de retard": "مؤدى · تأخر :count يوم|مؤدى · تأخر :count أيام",
+    "Crédits du mois": "كريديات الشهر",
+    "Montant pour ce mois": "المبلغ لهذا الشهر"
 }

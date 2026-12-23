@@ -80,6 +80,11 @@ class Customer extends Model
         return $this->whatsapp_consent_at !== null;
     }
 
+    public function receipts(): HasMany
+    {
+        return $this->hasMany(Receipt::class)->latest('month');
+    }
+
     public function reminders(): HasMany
     {
         return $this->hasMany(Reminder::class);

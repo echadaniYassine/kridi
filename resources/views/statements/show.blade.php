@@ -17,6 +17,9 @@
             <a href="{{ $pdfUrl }}" class="flex h-11 items-center rounded-2xl bg-accent px-4 text-sm font-bold text-on-accent">
                 {{ __('Télécharger le PDF') }}
             </a>
+            @php($otherLang = app()->getLocale() === 'ar' ? 'fr' : 'ar')
+            <a href="{{ $pdfUrl }}?lang={{ $otherLang }}" lang="{{ $otherLang }}" aria-label="{{ __('PDF en :lang', ['lang' => $otherLang === 'ar' ? 'العربية' : 'Français']) }}"
+                class="flex h-11 items-center rounded-2xl border border-line bg-surface px-3 text-sm font-bold">{{ $otherLang === 'ar' ? 'عربي' : 'FR' }}</a>
         </div>
 
         <main class="mx-auto my-5 flex max-w-2xl flex-col gap-6 rounded-3xl border border-line bg-surface p-6 print:my-0 print:rounded-none print:border-0 print:p-0">

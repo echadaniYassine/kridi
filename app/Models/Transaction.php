@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\TransactionType;
 use App\Models\Concerns\BelongsToShop;
 use App\Models\Concerns\RecordsActivity;
+use App\Support\MonthlyReceipts;
 use Database\Factories\TransactionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -36,6 +37,12 @@ class Transaction extends Model
             $transaction->shop_id = $transaction->customer->shop_id;
             $transaction->created_by ??= Auth::id();
         });
+
+        // a month fully paid gets its receipt; a month that is not paid any more loses it
+        $receipts = fn (Transaction $transaction) => $transaction->customer && MonthlyReceipts::sync($transaction->customer);
+        static::saved($receipts);
+        static::deleted($receipts);
+        static::restored($receipts);
     }
 
     public function customer(): BelongsTo

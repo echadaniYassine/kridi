@@ -70,5 +70,8 @@ class DatabaseSeeder extends Seeder
                 }
             }
         });
+
+        // model events are off while seeding: build the receipts of the paid months now
+        $this->command?->callSilent('kridi:receipts');
     }
 }

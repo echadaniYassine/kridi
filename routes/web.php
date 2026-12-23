@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StatementController;
@@ -48,6 +49,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/team/permissions', [TeamController::class, 'updatePermissions'])->name('team.permissions');
     Route::put('/settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password');
     Route::resource('customers', CustomerController::class);
+    Route::get('customers/{customer}/receipts/{receipt}/pdf', [ReceiptController::class, 'pdf'])->name('customers.receipts.pdf');
     Route::post('customers/{customer}/unlock', [CustomerController::class, 'unlock'])->name('customers.unlock');
     Route::resource('customers.transactions', TransactionController::class)
         ->shallow()

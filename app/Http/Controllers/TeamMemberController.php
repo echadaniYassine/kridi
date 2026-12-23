@@ -7,13 +7,11 @@ use App\Models\ActivityLog;
 use App\Models\User;
 use App\Support\MemberReport;
 use App\Support\Money;
+use App\Support\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
-use Mpdf\Mpdf;
-use Mpdf\Output\Destination;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Owner only: what one member of the team did, on screen or as a report. */
@@ -75,37 +73,21 @@ class TeamMemberController extends Controller
     {
         $report = $this->report($request, $member);
 
-        $tempDir = storage_path('framework/cache/mpdf');
-        File::ensureDirectoryExists($tempDir);
-
-        $mpdf = new Mpdf([
-            'mode' => 'utf-8',
-            'format' => 'A4',
-            'margin_top' => 14,
-            'margin_bottom' => 14,
-            'tempDir' => $tempDir,
-            'autoScriptToLang' => true,
-            'autoLangToFont' => true,
-        ]);
-
-        $mpdf->SetTitle(__('Rapport').' · '.$member->name);
-        $mpdf->WriteHTML(view('team.report-pdf', [
-            'member' => $member,
-            'shop' => $request->user()->shop,
-            'report' => $report,
-            'totals' => $report->totals(),
-            'lines' => $report->transactions()
-                ->with(['customer' => fn ($q) => $q->withTrashed()])
-                ->oldest('occurred_at')->oldest('id')
-                ->get(),
-            'isRtl' => app()->getLocale() === 'ar',
-            'money' => fn ($amount) => Money::format($amount, "\u{00A0}"),
-        ])->render());
-
-        return response($mpdf->Output('', Destination::STRING_RETURN), 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="'.$report->fileName('pdf').'"',
-        ]);
+        return Pdf::response(Pdf::locale($request), fn () => [
+            'view' => 'team.report-pdf',
+            'data' => [
+                'member' => $member,
+                'shop' => $request->user()->shop,
+                'report' => $report,
+                'totals' => $report->totals(),
+                'lines' => $report->transactions()
+                    ->with(['customer' => fn ($q) => $q->withTrashed()])
+                    ->oldest('occurred_at')->oldest('id')
+                    ->get(),
+                'money' => fn ($amount) => Money::format($amount, "\u{00A0}"),
+            ],
+            'title' => __('Rapport').' · '.$member->name,
+        ], $report->fileName('pdf'), download: true);
     }
 
     private function report(Request $request, User $member): MemberReport

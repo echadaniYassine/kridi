@@ -4,14 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Enums\TransactionType;
 use App\Models\Customer;
+use App\Support\Pdf;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
-use Mpdf\Mpdf;
-use Mpdf\Output\Destination;
 
 class StatementController extends Controller
 {
@@ -43,12 +42,12 @@ class StatementController extends Controller
         ]);
     }
 
-    public function publicPdf(string $token): Response
+    public function publicPdf(Request $request, string $token): Response
     {
         $customer = $this->byToken($token);
         abort_unless($customer->shareIsActive(), 410);
 
-        return $this->renderPdf($customer);
+        return $this->renderPdf($request, $customer);
     }
 
     /** Create a private link (or a new one, which kills the old one). */
@@ -81,38 +80,23 @@ class StatementController extends Controller
         return Customer::query()->with('shop')->where('share_token', $token)->firstOrFail();
     }
 
-    /** Real PDF file, generated with mPDF (handles Arabic letters and right-to-left). */
-    public function pdf(Customer $customer): Response
+    /** Real PDF file (mPDF), in the app's language or the one asked with ?lang=fr|ar. */
+    public function pdf(Request $request, Customer $customer): Response
     {
         Gate::authorize('view', $customer);
 
-        return $this->renderPdf($customer);
+        return $this->renderPdf($request, $customer);
     }
 
-    private function renderPdf(Customer $customer): Response
+    private function renderPdf(Request $request, Customer $customer): Response
     {
-        $tempDir = storage_path('framework/cache/mpdf');
-        File::ensureDirectoryExists($tempDir);
-
-        $mpdf = new Mpdf([
-            'mode' => 'utf-8',
-            'format' => 'A4',
-            'margin_top' => 14,
-            'margin_bottom' => 14,
-            'tempDir' => $tempDir,
-            'autoScriptToLang' => true, // detect Arabic text...
-            'autoLangToFont' => true,   // ...and switch to a font that has Arabic letters
-        ]);
-
-        $mpdf->SetTitle(__('Relevé de compte').' · '.$customer->name);
-        $mpdf->WriteHTML(view('statements.pdf', $this->data($customer))->render());
-
         $name = Str::slug($customer->name) ?: 'client-'.$customer->id;
 
-        return response($mpdf->Output('', Destination::STRING_RETURN), 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="releve-'.$name.'-'.now()->format('Y-m-d').'.pdf"',
-        ]);
+        return Pdf::response(Pdf::locale($request), fn () => [
+            'view' => 'statements.pdf',
+            'data' => $this->data($customer),
+            'title' => __('Relevé de compte').' · '.$customer->name,
+        ], 'releve-'.$name.'-'.now()->format('Y-m-d').'.pdf');
     }
 
     /**

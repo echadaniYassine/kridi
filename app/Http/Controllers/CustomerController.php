@@ -95,6 +95,7 @@ class CustomerController extends Controller
                 'locale' => $locale,
                 'otherLocale' => $otherLocale,
             ],
+            'receipts' => $customer->receipts()->get(),
             'lastReminder' => $customer->reminders()->with('user')->latest('created_at')->latest('id')->first(),
         ]);
     }
