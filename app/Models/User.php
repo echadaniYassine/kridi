@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\Permission;
 use App\Enums\Role;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -31,6 +32,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => Role::class,
+            'disabled_at' => 'datetime',
         ];
     }
 
@@ -42,6 +44,21 @@ class User extends Authenticatable
     public function isOwner(): bool
     {
         return $this->role === Role::Owner;
+    }
+
+    public function isDisabled(): bool
+    {
+        return $this->disabled_at !== null;
+    }
+
+    /** Owner: always. Cashier: only what the owner allowed. Disabled: never. */
+    public function hasPermission(Permission $permission): bool
+    {
+        if ($this->isDisabled()) {
+            return false;
+        }
+
+        return $this->isOwner() || (bool) $this->shop?->cashierCan($permission);
     }
 
     /** Views still use $user->shop_name: it now reads the shop's name. */

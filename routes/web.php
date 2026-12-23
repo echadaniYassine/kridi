@@ -1,15 +1,21 @@
 <?php
 
+use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\StatementController;
+use App\Http\Controllers\TeamController;
+use App\Http\Controllers\TransactionController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn() => redirect()->route(auth()->check() ? 'dashboard' : 'login'));
+Route::get('/', fn () => redirect()->route(auth()->check() ? 'dashboard' : 'login'));
 
 // Language switch (French / Arabic), for guests and logged-in owners
 Route::post('/locale', function (Request $request) {
     $validated = $request->validate([
-        'locale' => ['required', 'in:' . implode(',', SetLocale::SUPPORTED)],
+        'locale' => ['required', 'in:'.implode(',', SetLocale::SUPPORTED)],
     ]);
 
     $request->session()->put('locale', $validated['locale']);
@@ -19,16 +25,20 @@ Route::post('/locale', function (Request $request) {
 })->name('locale');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/dashboard', \App\Http\Controllers\DashboardController::class)->name('dashboard');
-    Route::get('/settings', [\App\Http\Controllers\SettingsController::class, 'edit'])->name('settings.edit');
-    Route::put('/settings/profile', [\App\Http\Controllers\SettingsController::class, 'updateProfile'])->name('settings.profile');
-    Route::put('/settings/password', [\App\Http\Controllers\SettingsController::class, 'updatePassword'])->name('settings.password');
-    Route::resource('customers', \App\Http\Controllers\CustomerController::class);
-    Route::resource('customers.transactions', \App\Http\Controllers\TransactionController::class)
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
+    Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile');
+    Route::get('/team', [TeamController::class, 'index'])->name('team.index');
+    Route::post('/team/members', [TeamController::class, 'storeMember'])->name('team.members.store');
+    Route::patch('/team/members/{member}/access', [TeamController::class, 'disableMember'])->name('team.members.access');
+    Route::put('/team/permissions', [TeamController::class, 'updatePermissions'])->name('team.permissions');
+    Route::put('/settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password');
+    Route::resource('customers', CustomerController::class);
+    Route::resource('customers.transactions', TransactionController::class)
         ->shallow()
         ->except(['index', 'show']);
-    Route::get('customers/{customer}/statement', [\App\Http\Controllers\StatementController::class, 'show'])
+    Route::get('customers/{customer}/statement', [StatementController::class, 'show'])
         ->name('customers.statement');
-    Route::get('customers/{customer}/statement/pdf', [\App\Http\Controllers\StatementController::class, 'pdf'])
+    Route::get('customers/{customer}/statement/pdf', [StatementController::class, 'pdf'])
         ->name('customers.statement.pdf');
 });

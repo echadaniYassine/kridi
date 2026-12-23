@@ -1,4 +1,5 @@
 @use('App\Enums\TransactionType')
+@use('App\Models\Transaction')
 @use('App\Support\Money')
 @php($owes = (float) $totals['balance'] > 0)
 
@@ -8,10 +9,12 @@
             class="flex size-11 items-center justify-center rounded-2xl border border-line bg-surface">
             <svg class="size-5 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
         </a>
-        <a href="{{ route('customers.edit', $customer) }}" aria-label="{{ __('Modifier le client') }}"
-            class="flex size-11 items-center justify-center rounded-2xl border border-line bg-surface">
-            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
-        </a>
+        @can('update', $customer)
+            <a href="{{ route('customers.edit', $customer) }}" aria-label="{{ __('Modifier le client') }}"
+                class="flex size-11 items-center justify-center rounded-2xl border border-line bg-surface">
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+            </a>
+        @endcan
     </header>
 
     <div class="flex items-center gap-3">
@@ -35,16 +38,20 @@
     </section>
 
     <div class="grid grid-cols-2 gap-2.5">
+        @can('create', [Transaction::class, TransactionType::Credit])
         <a href="{{ route('customers.transactions.create', [$customer, 'type' => 'credit']) }}"
             class="flex h-13 items-center justify-center gap-2 rounded-2xl bg-accent font-bold text-on-accent transition-opacity hover:opacity-90">
             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             {{ __('Crédit') }}
         </a>
+        @endcan
+        @can('create', [Transaction::class, TransactionType::Payment])
         <a href="{{ route('customers.transactions.create', [$customer, 'type' => 'payment']) }}"
             class="flex h-13 items-center justify-center gap-2 rounded-2xl border border-line bg-surface font-bold">
             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
             {{ __('Paiement') }}
         </a>
+        @endcan
     </div>
 
     <a href="{{ route('customers.statement', $customer) }}"
@@ -67,7 +74,7 @@
                 {{ $reminders['otherLocale'] === 'ar' ? 'عربي' : 'FR' }}
             </a>
         </div>
-    @elseif (! $customer->phone && (float) $totals['balance'] > 0)
+    @elseif (! $customer->phone && (float) $totals['balance'] > 0 && auth()->user()->can('update', $customer))
         <a href="{{ route('customers.edit', $customer) }}" class="text-center text-sm font-bold text-accent">
             {{ __('Ajoutez un téléphone pour envoyer un rappel WhatsApp') }}
         </a>
@@ -82,20 +89,21 @@
 
         @forelse ($transactions as $transaction)
             @php($isCredit = $transaction->type === TransactionType::Credit)
-            <a href="{{ route('transactions.edit', $transaction) }}" class="flex items-center gap-3 border-b border-line py-2.5">
+            @php($canEdit = auth()->user()->can('update', $transaction))
+            <{{ $canEdit ? 'a' : 'div' }} @if ($canEdit) href="{{ route('transactions.edit', $transaction) }}" @endif class="flex items-center gap-3 border-b border-line py-2.5">
                 <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-chip text-lg font-bold {{ $isCredit ? 'text-debt' : 'text-pay' }}" aria-hidden="true">
                     {{ $transaction->type->sign() }}
                 </span>
                 <span class="flex min-w-0 flex-1 flex-col">
                     <span class="font-bold">{{ $transaction->type->label() }}</span>
                     <span class="truncate text-sm text-muted">
-                        @if ($transaction->note){{ $transaction->note }} · @endif{{ $transaction->occurred_at->translatedFormat('j M Y, H:i') }}
+                        @if ($transaction->note){{ $transaction->note }} · @endif{{ $transaction->occurred_at->translatedFormat('j M Y, H:i') }}@if ($transaction->creator) · {{ __('par :name', ['name' => $transaction->creator->is(auth()->user()) ? __('vous') : $transaction->creator->name]) }}@endif
                     </span>
                 </span>
                 <span class="font-bold tabular-nums {{ $isCredit ? 'text-debt' : 'text-pay' }}" dir="ltr">
                     {{ $transaction->type->sign() }} {{ Money::format($transaction->amount) }}
                 </span>
-            </a>
+            </{{ $canEdit ? 'a' : 'div' }}>
         @empty
             <p class="card p-6 text-center text-sm text-muted">{{ __('Aucune opération pour le moment.') }}</p>
         @endforelse

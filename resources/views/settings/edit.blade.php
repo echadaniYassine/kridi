@@ -1,13 +1,28 @@
 <x-app-shell :title="__('Réglages')" active="settings">
     <h1 class="text-3xl leading-tight">{{ __('Réglages') }}</h1>
 
+    @can('manage-team')
+        <a href="{{ route('team.index') }}" class="card flex items-center gap-3 p-4 transition-colors hover:border-accent">
+            <svg class="size-6 shrink-0 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 9M22 21a7 7 0 0 0-4-6.3"/></svg>
+            <span class="flex flex-1 flex-col">
+                <span class="font-bold">{{ __('Équipe') }}</span>
+                <span class="text-sm text-muted">{{ __('Caissiers, droits et journal d’activité') }}</span>
+            </span>
+            <svg class="size-5 text-muted rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </a>
+    @endcan
+
     {{-- Shop and account --}}
     <form method="POST" action="{{ route('settings.profile') }}" class="card flex flex-col gap-4 p-5">
         @csrf
         @method('PUT')
-        <h2 class="text-lg">{{ __('Mon magasin') }}</h2>
+        <h2 class="text-lg">{{ $user->isOwner() ? __('Mon magasin') : __('Mon compte') }}</h2>
 
-        <x-input name="shop_name" :label="__('Nom du magasin')" :value="$user->shop_name" required />
+        @if ($user->isOwner())
+            <x-input name="shop_name" :label="__('Nom du magasin')" :value="$user->shop_name" required />
+        @else
+            <p class="text-sm text-muted">{{ $user->shop_name }} · {{ $user->role->label() }}</p>
+        @endif
         <x-input name="name" :label="__('Votre nom')" :value="$user->name" autocomplete="name" required />
         <x-input name="email" type="email" :label="__('E-mail')" :value="$user->email" autocomplete="email" required />
 

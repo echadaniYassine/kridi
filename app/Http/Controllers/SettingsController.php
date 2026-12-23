@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Middleware\SetLocale;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Arr;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
@@ -23,7 +23,7 @@ class SettingsController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'shop_name' => ['required', 'string', 'max:120'],
+            'shop_name' => [Rule::requiredIf($user->isOwner()), 'nullable', 'string', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user)],
             'locale' => ['required', Rule::in(SetLocale::SUPPORTED)],
         ]);

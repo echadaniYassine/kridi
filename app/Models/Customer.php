@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\TransactionType;
 use App\Models\Concerns\BelongsToShop;
+use App\Models\Concerns\RecordsActivity;
 use App\Support\Money;
 use App\Support\Phone;
 use Database\Factories\CustomerFactory;
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Customer extends Model
 {
     /** @use HasFactory<CustomerFactory> */
-    use BelongsToShop, HasFactory, SoftDeletes;
+    use BelongsToShop, HasFactory, RecordsActivity, SoftDeletes;
 
     public function transactions(): HasMany
     {

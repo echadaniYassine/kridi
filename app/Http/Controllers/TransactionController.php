@@ -15,10 +15,13 @@ class TransactionController extends Controller
 {
     public function create(Request $request, Customer $customer): View
     {
-        Gate::authorize('update', $customer);
+        Gate::authorize('view', $customer);
+
+        $type = TransactionType::tryFrom((string) $request->query('type')) ?? TransactionType::Credit;
+        Gate::authorize('create', [Transaction::class, $type]);
 
         $transaction = new Transaction([
-            'type' => TransactionType::tryFrom((string) $request->query('type')) ?? TransactionType::Credit,
+            'type' => $type,
             'occurred_at' => now(),
         ]);
 
@@ -31,7 +34,8 @@ class TransactionController extends Controller
 
     public function store(TransactionRequest $request, Customer $customer): RedirectResponse
     {
-        Gate::authorize('update', $customer);
+        Gate::authorize('view', $customer);
+        Gate::authorize('create', [Transaction::class, TransactionType::from($request->validated('type'))]);
 
         $customer->transactions()->create($request->payload());
 
