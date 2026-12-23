@@ -112,6 +112,41 @@ class CreditRulesTest extends TestCase
         $this->assertSame(1, $this->customer->transactions()->where('type', 'credit')->count());
     }
 
+    public function test_credits_of_a_blocked_client_are_locked_but_payments_can_be_corrected(): void
+    {
+        $this->credit('300.00', '2026-10-10 10:00');
+        $this->payment('20.00', '2026-12-01 10:00');
+        Carbon::setTestNow('2026-12-10 10:00');
+        $credit = $this->customer->transactions()->where('type', 'credit')->sole();
+        $payment = $this->customer->transactions()->where('type', 'payment')->sole();
+
+        $this->get(route('customers.show', $this->customer))
+            ->assertSee('ses crédits sont verrouillés')
+            ->assertDontSee(route('transactions.edit', $credit))
+            ->assertSee(route('transactions.edit', $payment));
+
+        $this->get(route('transactions.edit', $credit))->assertForbidden();
+        $this->put(route('transactions.update', $credit), ['type' => 'credit', 'amount' => '10', 'date' => '2026-10-10'])->assertForbidden();
+        $this->delete(route('transactions.destroy', $credit))->assertForbidden();
+        $this->assertSame('300.00', $credit->fresh()->amount);
+    }
+
+    public function test_a_refused_payment_goes_back_to_the_form_even_after_the_offline_page_was_refreshed_in_the_background(): void
+    {
+        $this->credit('50.00', now()->toDateTimeString());
+        $form = route('customers.transactions.create', [$this->customer, 'type' => 'payment']);
+
+        $this->get($form);
+        // the service worker and the sync refresh these in the background
+        $this->get(route('offline'), ['X-Requested-With' => 'XMLHttpRequest']);
+        $this->getJson(route('sync.snapshot'), ['X-Requested-With' => 'XMLHttpRequest']);
+
+        // no Referer (the app sends none), so Laravel uses the last page saved in the session
+        $this->post(route('customers.transactions.store', $this->customer), [
+            'type' => 'payment', 'amount' => '80', 'date' => now()->toDateString(),
+        ])->assertRedirect($form)->assertSessionHasErrors(['amount' => 'Le client doit 50,00 DH : le paiement ne peut pas dépasser ce montant. Pour un paiement plus grand, ajoutez d’abord le crédit.']);
+    }
+
     public function test_owner_can_unlock_until_the_end_of_the_month_and_it_is_logged(): void
     {
         $this->credit('300.00', '2026-10-10 10:00');

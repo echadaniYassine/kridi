@@ -92,7 +92,8 @@ class CustomerController extends Controller
         return view('customers.show', [
             'customer' => $customer,
             'totals' => $totals,
-            'transactions' => $customer->transactions()->with('creator')->latest('occurred_at')->latest('id')->paginate(20),
+            'transactions' => tap($customer->transactions()->with('creator')->latest('occurred_at')->latest('id')->paginate(20))
+                ->each(fn ($t) => $t->setRelation('customer', $customer)), // blocked status already worked out
             'reminders' => [
                 'main' => $customer->reminderUrl($locale, $totals['balance']),
                 'other' => $customer->reminderUrl($otherLocale, $totals['balance']),

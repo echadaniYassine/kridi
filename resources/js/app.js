@@ -30,6 +30,8 @@ const updateBalancePreview = (form) => {
     const next = type === 'payment' ? base - amount : base + amount;
 
     preview.querySelector('[data-new-balance]').textContent = formatAmount(next);
+    // below zero = a payment bigger than the debt: shown in red before saving (the server refuses it)
+    preview.querySelector('[data-new-balance]').classList.toggle('text-late', next < -0.004);
 };
 
 document.addEventListener('click', (event) => {

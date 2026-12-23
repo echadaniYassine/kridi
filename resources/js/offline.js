@@ -67,7 +67,7 @@ async function refreshSnapshot(force = false) {
     const fresh = current && current.locale === document.documentElement.lang && Date.now() - current.fetched_at < SNAPSHOT_MAX_AGE;
     if (!navigator.onLine || (!force && fresh)) return current;
 
-    const response = await fetch('/sync/snapshot', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    const response = await fetch('/sync/snapshot', { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
     if (response.status === 401 || response.status === 419) {
         setState('login');
         return current;

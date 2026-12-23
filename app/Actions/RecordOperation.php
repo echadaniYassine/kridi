@@ -63,7 +63,7 @@ class RecordOperation
             throw ValidationException::withMessages([
                 'amount' => $balance <= 0
                     ? __('Ce client ne doit rien. Pas d’avance : le crédit vient d’abord.')
-                    : __('Le paiement dépasse ce que le client doit (:balance DH).', ['balance' => Money::format($balance)]),
+                    : __('Le client doit :balance DH : le paiement ne peut pas dépasser ce montant. Pour un paiement plus grand, ajoutez d’abord le crédit.', ['balance' => Money::format($balance)]),
             ]);
         }
     }

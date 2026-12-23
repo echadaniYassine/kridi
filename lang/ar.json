@@ -368,7 +368,6 @@
     "Le solde deviendrait négatif.": "سيصبح الرصيد سالبًا.",
     "Supprimez d’abord le paiement : le solde deviendrait négatif.": "احذف الأداء أولًا: سيصبح الرصيد سالبًا.",
     "Ce client ne doit rien. Pas d’avance : le crédit vient d’abord.": "هذا الزبون لا يدين بشيء. لا تسبيق: الكريدي أولًا.",
-    "Le paiement dépasse ce que le client doit (:balance DH).": "الأداء أكبر مما يدين به الزبون (:balance درهم).",
     "Crédit débloqué jusqu’à la fin du mois.": "تم فتح الكريدي حتى نهاية الشهر.",
     "prénom": "الاسم الشخصي",
     "adresse": "العنوان",
@@ -480,5 +479,7 @@
     "Note (facultatif)": "ملاحظة (اختياري)",
     "Adresse (facultatif)": "العنوان (اختياري)",
     "Pas d’internet. Ouvrez le carnet hors ligne pour noter crédits et paiements.": "لا يوجد إنترنت. افتح الكناش بدون إنترنت لتسجيل الكريدي والأداءات.",
-    "Notez crédits et paiements sans internet. Pour installer Kridi : menu du navigateur → « Ajouter à l’écran d’accueil ».": "سجّل الكريدي والأداءات بدون إنترنت. لتثبيت Kridi: قائمة المتصفح ← «إضافة إلى الشاشة الرئيسية»."
+    "Notez crédits et paiements sans internet. Pour installer Kridi : menu du navigateur → « Ajouter à l’écran d’accueil ».": "سجّل الكريدي والأداءات بدون إنترنت. لتثبيت Kridi: قائمة المتصفح ← «إضافة إلى الشاشة الرئيسية».",
+    "Client bloqué : ses crédits sont verrouillés, l’app calcule la dette. Seuls les paiements peuvent être corrigés.": "الزبون موقوف: الكريدي ديالو مقفول، والتطبيق كيحسب الدين. غير الأداءات لي يمكن تصحيحها.",
+    "Le client doit :balance DH : le paiement ne peut pas dépasser ce montant. Pour un paiement plus grand, ajoutez d’abord le crédit.": "الزبون عليه :balance درهم: الأداء لا يمكن أن يتجاوز هذا المبلغ. لأداء أكبر، أضف الكريدي أولًا."
 }

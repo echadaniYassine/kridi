@@ -5,7 +5,7 @@ A phone-first credit ledger for neighborhood shops (hanouts) in Morocco.
 Many small shops still write customer credit ("kridi") in paper notebooks. Debts get forgotten, disputed or lost, and the owner can't quickly see who owes what. Kridi lets a shop owner record credit and payments, see each balance instantly, send a WhatsApp reminder and print a statement.
 
 **Live demo:** https://kridi.alwaysdata.net
-Demo login: `demo@kridi.test` / `password` (fake data only)
+Demo login: `demo@kridi.test` / `password` (owner). Assistants: `caissier@kridi.test` and `caissiere@kridi.test`, same password. Fake data only.
 
 > Status: working MVP, built as a portfolio project. It has not been tested with real shops yet.
 

@@ -220,6 +220,9 @@
 
     <section class="flex flex-col lg:card lg:px-5 lg:py-4">
         <h2 class="mb-1 text-lg">{{ __('Historique') }}</h2>
+        @if ($customer->blocked)
+            <p class="mb-1 text-sm text-muted">{{ __('Client bloqué : ses crédits sont verrouillés, l’app calcule la dette. Seuls les paiements peuvent être corrigés.') }}</p>
+        @endif
 
         @forelse ($transactions as $transaction)
             @php($isCredit = $transaction->type === TransactionType::Credit)

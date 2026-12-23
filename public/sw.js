@@ -5,7 +5,7 @@
  * - nothing else is stored here: client data lives in the browser storage of the logged-in user,
  *   and everything is deleted on logout
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const ASSETS = 'kridi-assets-' + VERSION;
 const PAGES = 'kridi-pages';
 
@@ -44,7 +44,9 @@ self.addEventListener('message', (event) => {
     if (event.origin !== location.origin || event.data?.type !== 'warm') return;
     event.waitUntil((async () => {
         try {
-            const page = await fetch('/offline', { credentials: 'same-origin', redirect: 'error' });
+            // marked as a background request, so Laravel doesn't take /offline as the "previous page"
+            // (a form error would otherwise send the user back to the offline notebook)
+            const page = await fetch('/offline', { credentials: 'same-origin', redirect: 'error', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
             if (page.ok) await (await caches.open(PAGES)).put('/offline', page);
         } catch (e) {
             // logged out or no network: keep the old copy

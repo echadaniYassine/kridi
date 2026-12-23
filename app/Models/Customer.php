@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\TransactionType;
 use App\Models\Concerns\BelongsToShop;
 use App\Models\Concerns\RecordsActivity;
+use App\Support\CreditStatus;
 use App\Support\Money;
 use App\Support\Phone;
 use Carbon\CarbonInterface;
@@ -56,6 +57,16 @@ class Customer extends Model
     }
 
     /** The owner let this blocked client take credit again, and it still holds today. */
+    /** Blocked by the monthly rule (and not unlocked by the owner). Worked out once per request. */
+    public function isBlocked(): bool
+    {
+        if (! array_key_exists('blocked', $this->getAttributes())) {
+            CreditStatus::forOne($this);
+        }
+
+        return (bool) $this->blocked;
+    }
+
     public function isUnlocked(): bool
     {
         return $this->credit_unlocked_until !== null && $this->credit_unlocked_until->gte(today());
