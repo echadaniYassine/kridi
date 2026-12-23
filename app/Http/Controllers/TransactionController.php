@@ -6,9 +6,11 @@ use App\Enums\TransactionType;
 use App\Http\Requests\TransactionRequest;
 use App\Models\Customer;
 use App\Models\Transaction;
+use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class TransactionController extends Controller
@@ -35,7 +37,23 @@ class TransactionController extends Controller
     public function store(TransactionRequest $request, Customer $customer): RedirectResponse
     {
         Gate::authorize('view', $customer);
-        Gate::authorize('create', [Transaction::class, TransactionType::from($request->validated('type'))]);
+        $type = TransactionType::from($request->validated('type'));
+        Gate::authorize('create', [Transaction::class, $type]);
+
+        // Credit limit: a cashier is stopped; the owner can go over it on purpose
+        if ($type === TransactionType::Credit && $customer->credit_limit !== null) {
+            $after = (float) $customer->balance() + (float) $request->validated('amount');
+            $limit = (float) $customer->credit_limit;
+
+            if ($after > $limit && ! ($request->user()->isOwner() && $request->boolean('over_limit'))) {
+                throw ValidationException::withMessages([
+                    'amount' => __('Plafond dépassé : le solde serait de :after DH pour un plafond de :limit DH.', [
+                        'after' => Money::format($after),
+                        'limit' => Money::format($limit),
+                    ]),
+                ]);
+            }
+        }
 
         $customer->transactions()->create($request->payload());
 

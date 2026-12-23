@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\TransactionType;
 use App\Models\Customer;
 use App\Models\Transaction;
+use App\Support\CreditStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -46,6 +47,10 @@ class DashboardController extends Controller
             ->filter(fn (Customer $customer) => (float) $customer->balance > 0)
             ->values();
 
+        // Money that is past its due date
+        $late = CreditStatus::apply(Customer::query()->withBalance()->with('shop')->get())
+            ->where('credit_status', 'late');
+
         $recent = Transaction::query()
             ->with(['customer', 'creator'])
             ->latest('occurred_at')
@@ -58,6 +63,8 @@ class DashboardController extends Controller
             'ranges' => self::RANGES,
             'total' => (string) $debt->total,
             'debtors' => (int) $debt->debtors,
+            'lateTotal' => $late->sum(fn (Customer $c) => (float) $c->balance),
+            'lateCount' => $late->count(),
             'month' => [
                 'credit' => $thisMonth['credit'],
                 'payment' => $thisMonth['payment'],

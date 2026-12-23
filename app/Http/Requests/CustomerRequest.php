@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\PaymentTerm;
+use App\Models\Customer;
 use App\Support\Phone;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -18,6 +20,10 @@ class CustomerRequest extends FormRequest
         $this->merge([
             'name' => trim((string) $this->input('name')),
             'phone' => Phone::normalize($this->input('phone')),
+            // "2 000,50" -> "2000.50"; empty means no limit
+            'credit_limit' => ($limit = str_replace([' ', "\u{00A0}", "\u{202F}"], '', (string) $this->input('credit_limit'))) === ''
+                ? null : str_replace(',', '.', $limit),
+            'payment_term' => $this->input('payment_term') ?: null,
         ]);
     }
 
@@ -38,6 +44,9 @@ class CustomerRequest extends FormRequest
                     ->ignore($this->route('customer')),
             ],
             'note' => ['nullable', 'string', 'max:500'],
+            'payment_term' => ['nullable', Rule::enum(PaymentTerm::class)],
+            'credit_limit' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
+            'whatsapp_consent' => ['boolean'],
         ];
     }
 
@@ -50,6 +59,23 @@ class CustomerRequest extends FormRequest
             'name' => __('nom'),
             'phone' => __('téléphone'),
             'note' => __('note'),
+            'payment_term' => __('délai de paiement'),
+            'credit_limit' => __('plafond de crédit'),
         ];
+    }
+
+    /**
+     * Fields for the model. Consent keeps its first date while it stays ticked.
+     *
+     * @return array<string, mixed>
+     */
+    public function payload(?Customer $existing = null): array
+    {
+        $data = $this->safe()->only(['name', 'phone', 'note', 'payment_term', 'credit_limit']);
+        $data['whatsapp_consent_at'] = $this->boolean('whatsapp_consent')
+            ? ($existing?->whatsapp_consent_at ?? now())
+            : null;
+
+        return $data;
     }
 }

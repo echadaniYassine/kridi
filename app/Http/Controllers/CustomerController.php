@@ -4,20 +4,26 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CustomerRequest;
 use App\Models\Customer;
+use App\Support\CreditStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class CustomerController extends Controller
 {
+    public const FILTERS = ['late', 'due', 'over_limit'];
+
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('q'));
         $digits = preg_replace('/\D+/', '', $search);
         $sort = in_array($request->query('sort'), ['name', 'recent'], true) ? $request->query('sort') : 'debt';
 
-        $customers = Customer::query()
+        $status = in_array($request->query('status'), self::FILTERS, true) ? $request->query('status') : null;
+
+        $query = Customer::query()
             ->withBalance()
             ->withMax('transactions as last_at', 'occurred_at')
             ->with('shop')
@@ -33,10 +39,27 @@ class CustomerController extends Controller
             })
             ->when($sort === 'debt', fn ($q) => $q->orderByDesc('balance'))
             ->when($sort === 'recent', fn ($q) => $q->latest())
-            ->orderBy('name')->paginate(30)
-            ->withQueryString();
+            ->orderBy('name');
 
-        return view('customers.index', compact('customers', 'search', 'sort'));
+        if ($status) {
+            // the status is computed, not stored: filter in PHP, then page by hand
+            $matching = CreditStatus::apply($query->get())
+                ->filter(fn (Customer $c) => CreditStatus::matches($c, $status))
+                ->values();
+            $page = LengthAwarePaginator::resolveCurrentPage();
+            $customers = new LengthAwarePaginator($matching->forPage($page, 30)->values(), $matching->count(), 30, $page, [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ]);
+        } else {
+            $customers = $query->paginate(30)->withQueryString();
+            CreditStatus::apply($customers->getCollection());
+        }
+
+        // how many customers in each status, for the filter chips
+        $counts = CreditStatus::counts(CreditStatus::apply(Customer::query()->withBalance()->with('shop')->get()));
+
+        return view('customers.index', compact('customers', 'search', 'sort', 'status', 'counts'));
     }
 
     public function create(): View
@@ -46,7 +69,9 @@ class CustomerController extends Controller
 
     public function store(CustomerRequest $request): RedirectResponse
     {
-        $customer = Customer::create($request->validated());
+        $customer = new Customer($request->payload());
+        $customer->whatsapp_consent_at = $request->payload()['whatsapp_consent_at'];
+        $customer->save();
 
         return redirect()->route('customers.show', $customer)->with('status', __('Client ajouté.'));
     }
@@ -56,6 +81,8 @@ class CustomerController extends Controller
         Gate::authorize('view', $customer);
 
         $totals = $customer->totals();
+        $customer->balance = $totals['balance'];
+        CreditStatus::forOne($customer);
         $locale = app()->getLocale() === 'ar' ? 'ar' : 'fr';
         $otherLocale = $locale === 'ar' ? 'fr' : 'ar';
 
@@ -82,7 +109,9 @@ class CustomerController extends Controller
     {
         Gate::authorize('update', $customer);
 
-        $customer->update($request->validated());
+        $data = $request->payload($customer);
+        $customer->whatsapp_consent_at = $data['whatsapp_consent_at'];
+        $customer->update($data);
 
         return redirect()->route('customers.show', $customer)->with('status', __('Client modifié.'));
     }

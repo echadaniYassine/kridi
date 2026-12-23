@@ -13,6 +13,21 @@
     <form method="POST" action="{{ route('customers.transactions.store', $customer) }}" class="flex flex-col gap-4">
         @include('transactions._form')
 
+        @if ($customer->credit_limit !== null)
+            <div class="flex flex-col gap-2 rounded-2xl border border-line px-4 py-3 text-sm" data-limit="{{ $customer->credit_limit }}">
+                <span class="flex justify-between gap-3">
+                    <span class="text-muted">{{ __('Plafond de crédit') }}</span>
+                    <b class="tabular-nums" dir="ltr">{{ \App\Support\Money::format($customer->credit_limit) }} {{ __('DH') }}</b>
+                </span>
+                @if (auth()->user()->isOwner())
+                    <label class="flex cursor-pointer items-center gap-2">
+                        <input type="checkbox" name="over_limit" value="1" @checked(old('over_limit')) class="size-4 accent-[var(--accent)]">
+                        <span>{{ __('Autoriser le dépassement cette fois') }}</span>
+                    </label>
+                @endif
+            </div>
+        @endif
+
         <button type="submit" class="h-14 rounded-2xl bg-accent text-base font-bold text-on-accent transition-opacity hover:opacity-90">
             {{ __('Enregistrer') }}
         </button>

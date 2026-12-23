@@ -36,6 +36,13 @@ class DatabaseSeeder extends Seeder
         ]);
 
         Customer::factory(25)->for($shop)->create()->each(function (Customer $customer) use ($shop, $owner, $cashier) {
+            // fake credit rules on some customers, so late / limit states show up in the demo
+            $customer->forceFill([
+                'payment_term' => fake()->optional(0.4)->randomElement(['7', '15', 'eom']),
+                'credit_limit' => fake()->optional(0.5)->randomElement(['500.00', '1000.00', '1500.00', '2000.00']),
+                'whatsapp_consent_at' => fake()->optional(0.7)->dateTimeBetween('-3 months'),
+            ])->saveQuietly();
+
             Transaction::factory(fake()->numberBetween(0, 12))
                 ->for($customer)
                 ->create(fn () => [ // model events are off while seeding

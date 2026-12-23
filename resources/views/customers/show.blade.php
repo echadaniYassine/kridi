@@ -1,5 +1,6 @@
 @use('App\Enums\TransactionType')
 @use('App\Models\Transaction')
+@use('App\Support\CreditStatus')
 @use('App\Support\Money')
 @php($owes = (float) $totals['balance'] > 0)
 
@@ -37,6 +38,34 @@
         <span class="text-sm text-muted">
             {{ __('Crédits') }} {{ Money::format($totals['credit']) }} · {{ __('Paiements') }} {{ Money::format($totals['payment']) }}
         </span>
+
+        <div class="mt-3 flex flex-col gap-2 border-t border-line pt-3 text-sm">
+            <div class="flex items-center justify-between gap-3">
+                <span class="text-muted">{{ __('Statut') }}</span>
+                <span class="rounded-full bg-chip px-2.5 py-1 text-xs font-bold {{ CreditStatus::tone($customer) }}">{{ CreditStatus::label($customer) }}</span>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+                <span class="shrink-0 text-muted">{{ __('Délai') }}</span>
+                <span class="text-end font-medium">{{ $customer->term()->label() }}@if ($customer->due_at) · {{ __('échéance :date', ['date' => $customer->due_at->translatedFormat('j M Y')]) }}@endif</span>
+            </div>
+            <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-muted">{{ __('Plafond') }}</span>
+                    <span class="font-medium tabular-nums" dir="ltr">
+                        @if ($customer->credit_limit !== null)
+                            {{ Money::format($customer->credit_limit) }} {{ __('DH') }} · {{ $customer->limit_used }} %
+                        @else
+                            <span dir="auto">{{ __('Sans plafond') }}</span>
+                        @endif
+                    </span>
+                </div>
+                @if ($customer->limit_used !== null)
+                    <span class="h-1.5 overflow-hidden rounded-full bg-chip">
+                        <span class="block h-full rounded-full {{ $customer->limit_used > 100 ? 'bg-late' : ($customer->limit_used >= 80 ? 'bg-debt' : 'bg-accent') }}" style="width: {{ min(100, $customer->limit_used) }}%"></span>
+                    </span>
+                @endif
+            </div>
+        </div>
     </section>
 
     <div class="grid grid-cols-2 gap-2.5">
@@ -63,6 +92,14 @@
     </a>
 
     {{-- WhatsApp reminder: opens WhatsApp with the message ready, the owner presses Send --}}
+    @if ($reminders['main'] && ! $customer->hasConsent())
+        <p class="rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-muted">
+            {{ __('Accord WhatsApp non enregistré pour ce client.') }}
+            @can('update', $customer)
+                <a href="{{ route('customers.edit', $customer) }}" class="font-bold text-accent">{{ __('Enregistrer son accord') }}</a>
+            @endcan
+        </p>
+    @endif
     @if ($reminders['main'])
         <div class="flex gap-2">
             <a href="{{ $reminders['main'] }}" target="_blank" rel="noopener"

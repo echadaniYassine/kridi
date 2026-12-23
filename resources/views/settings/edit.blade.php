@@ -20,6 +20,16 @@
 
         @if ($user->isOwner())
             <x-input name="shop_name" :label="__('Nom du magasin')" :value="$user->shop_name" required />
+            <div class="flex flex-col gap-1.5">
+                <label for="default_payment_term" class="text-sm font-medium text-muted">{{ __('Délai de paiement par défaut') }}</label>
+                <select id="default_payment_term" name="default_payment_term"
+                    class="h-12 rounded-2xl border border-line bg-surface px-3 text-base text-ink outline-none focus:border-accent">
+                    @foreach (\App\Enums\PaymentTerm::cases() as $option)
+                        <option value="{{ $option->value }}" @selected(old('default_payment_term', $user->shop->default_payment_term?->value) === $option->value)>{{ $option->label() }}</option>
+                    @endforeach
+                </select>
+                <p class="text-xs text-muted">{{ __('Pour les clients sans délai à eux. Un client est en retard quand ce délai est passé.') }}</p>
+            </div>
         @else
             <p class="text-sm text-muted">{{ $user->shop_name }} · {{ $user->role->label() }}</p>
         @endif

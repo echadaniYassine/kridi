@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PaymentTerm;
 use App\Enums\TransactionType;
 use App\Models\Concerns\BelongsToShop;
 use App\Models\Concerns\RecordsActivity;
@@ -16,11 +17,31 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['name', 'phone', 'note'])]
+#[Fillable(['name', 'phone', 'note', 'payment_term', 'credit_limit'])]
 class Customer extends Model
 {
     /** @use HasFactory<CustomerFactory> */
     use BelongsToShop, HasFactory, RecordsActivity, SoftDeletes;
+
+    protected function casts(): array
+    {
+        return [
+            'payment_term' => PaymentTerm::class,
+            'credit_limit' => 'decimal:2',
+            'whatsapp_consent_at' => 'datetime',
+        ];
+    }
+
+    /** The customer's own term, or the shop's default. */
+    public function term(): PaymentTerm
+    {
+        return $this->payment_term ?? $this->shop?->default_payment_term ?? PaymentTerm::Days30;
+    }
+
+    public function hasConsent(): bool
+    {
+        return $this->whatsapp_consent_at !== null;
+    }
 
     public function transactions(): HasMany
     {

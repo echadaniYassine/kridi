@@ -19,7 +19,9 @@
             'label' => __('Total à recevoir'),
             'value' => Money::format($total),
             'unit' => __('DH'),
-            'sub' => ['text' => __(':count clients doivent', ['count' => $debtors]), 'class' => 'text-muted'],
+            'sub' => $lateCount > 0
+                ? ['text' => __(':amount DH en retard (:count clients)', ['amount' => Money::format($lateTotal), 'count' => $lateCount]), 'class' => 'text-late', 'href' => route('customers.index', ['status' => 'late'])]
+                : ['text' => __(':count clients doivent', ['count' => $debtors]), 'class' => 'text-muted'],
             'icon' => 'M3 7h18v12H3zM3 7l3-3h12l3 3M12 11v4M10 13h4',
         ],
         [
@@ -89,7 +91,11 @@
                     <svg class="size-4 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $kpi['icon'] }}"/></svg>
                 </div>
                 <span class="text-xl font-bold tracking-tight tabular-nums lg:text-2xl" dir="ltr">{{ $kpi['value'] }}<span class="ms-1 text-sm font-medium text-muted">{{ $kpi['unit'] }}</span></span>
-                <span class="truncate text-xs {{ $kpi['sub']['class'] }}">{{ $kpi['sub']['text'] }}</span>
+                @if (isset($kpi['sub']['href']))
+                    <a href="{{ $kpi['sub']['href'] }}" class="truncate text-xs font-medium hover:underline {{ $kpi['sub']['class'] }}">{{ $kpi['sub']['text'] }}</a>
+                @else
+                    <span class="truncate text-xs {{ $kpi['sub']['class'] }}">{{ $kpi['sub']['text'] }}</span>
+                @endif
             </div>
         @endforeach
     </div>
