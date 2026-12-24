@@ -17,10 +17,10 @@
     <meta name="robots" content="noindex, nofollow">
     <meta name="referrer" content="no-referrer">
     <title>{{ $title ? $title.' · ' : '' }}{{ config('app.name') }}</title>
-    <meta name="theme-color" content="#0b0920">
-    <link rel="icon" href="/favicon.ico" sizes="48x48">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta name="theme-color" content="#0c111b">
+    <link rel="icon" href="/favicon.ico?v=2" sizes="48x48">
+    <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
     <link rel="manifest" href="/manifest.json">
 
     {{-- Set the saved theme before first paint, so there is no flash --}}
@@ -32,7 +32,7 @@
                     || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
             } catch (e) {}
             document.documentElement.dataset.theme = theme;
-            document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#fff4e0' : '#0b0920';
+            document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f6f7f9' : '#0c111b';
         })();
     </script>
 

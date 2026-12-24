@@ -6,6 +6,7 @@ use App\Enums\TransactionType;
 use App\Models\Customer;
 use App\Models\Transaction;
 use App\Support\CreditStatus;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -17,8 +18,12 @@ class DashboardController extends Controller
 {
     private const RANGES = [7, 30, 90];
 
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request): View|RedirectResponse
     {
+        if ($request->user()->isAdmin()) {
+            return redirect()->route('admin.home'); // the admin has their own dashboard
+        }
+
         // Without "Voir les rapports", a cashier gets their own recent work, not the shop's totals
         if (! Gate::allows('view-reports')) {
             return view('dashboard', [

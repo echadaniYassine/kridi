@@ -28,7 +28,8 @@ class SettingsController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user)],
         ]);
 
-        $user->update(Arr::except($data, ['shop_name', 'business_type']));
+        // the admin account is recognised by ADMIN_EMAIL: its e-mail is changed in .env, not here
+        $user->update(Arr::except($data, ['shop_name', 'business_type', ...($user->isAdmin() ? ['email'] : [])]));
         if ($user->isOwner()) {
             $user->shop->update(array_filter([
                 'name' => $data['shop_name'],

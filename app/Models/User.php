@@ -14,14 +14,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Fortify\TwoFactorAuthenticatable;
 
 #[Fillable(['name', 'locale', 'email', 'password'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, TwoFactorAuthenticatable;
+    use HasFactory, Notifiable;
 
     /**
      * Get the attributes that should be cast.
@@ -36,7 +35,7 @@ class User extends Authenticatable
             'role' => Role::class,
             'disabled_at' => 'datetime',
             'last_login_at' => 'datetime',
-            'two_factor_confirmed_at' => 'datetime',
+            'permissions' => 'array',
             'is_admin' => 'boolean',
         ];
     }
@@ -51,6 +50,14 @@ class User extends Authenticatable
         return $this->role === Role::Owner;
     }
 
+    /** The one platform admin: the account named by ADMIN_EMAIL, created by the seeder. Nothing else can become admin. */
+    public function isAdmin(): bool
+    {
+        $email = (string) config('kridi.admin_email');
+
+        return $this->is_admin && $email !== '' && strcasecmp($this->email, $email) === 0 && ! $this->isDisabled();
+    }
+
     public function isDisabled(): bool
     {
         return $this->disabled_at !== null;
@@ -63,7 +70,8 @@ class User extends Authenticatable
             return false;
         }
 
-        return $this->isOwner() || (bool) $this->shop?->cashierCan($permission);
+        // each member has their own switches; the shop's defaults apply until they are set
+        return $this->isOwner() || (bool) ($this->permissions[$permission->value] ?? $this->shop?->cashierCan($permission));
     }
 
     /** Views still use $user->shop_name: it now reads the shop's name. */

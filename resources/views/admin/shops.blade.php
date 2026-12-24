@@ -1,12 +1,10 @@
 @use('App\Support\Money')
 
-<x-app-shell :title="__('Administration')" active="admin" wide>
+<x-app-shell :title="__('Administration')" active="shops" wide>
     <header class="flex flex-col gap-1">
         <h1 class="font-sans text-2xl font-semibold tracking-tight">{{ __('Magasins et abonnements') }}</h1>
         <p class="text-sm text-muted">{{ __('Paiement en espèces : enregistrez-le ici, la date de fin avance.') }}</p>
     </header>
-
-    @include('admin._tabs', ['tab' => 'shops'])
 
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
         @foreach ([

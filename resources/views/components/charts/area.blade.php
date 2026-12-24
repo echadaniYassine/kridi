@@ -57,7 +57,7 @@
 
     <div class="grid grid-cols-2 border-b border-line">
         <div class="flex flex-col gap-0.5 border-e border-line px-5 py-3">
-            <span class="flex items-center gap-1.5 text-xs text-muted"><span class="size-2 rounded-full bg-debt"></span>{{ __('Crédits accordés') }}</span>
+            <span class="flex items-center gap-1.5 text-xs text-muted"><span class="size-2 rounded-full bg-accent"></span>{{ __('Crédits accordés') }}</span>
             <span class="text-lg font-semibold tabular-nums" dir="ltr">{{ Money::format($period['credit']) }} <span class="text-xs font-normal text-muted">{{ __('DH') }}</span></span>
         </div>
         <div class="flex flex-col gap-0.5 px-5 py-3">
@@ -85,8 +85,8 @@
                     aria-label="{{ __('Crédits accordés') }} {{ Money::format($period['credit']) }} {{ __('DH') }}, {{ __('Encaissements') }} {{ Money::format($period['payment']) }} {{ __('DH') }}">
                     <defs>
                         <linearGradient id="fill-credit" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="var(--debt)" stop-opacity="0.28"/>
-                            <stop offset="100%" stop-color="var(--debt)" stop-opacity="0"/>
+                            <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.28"/>
+                            <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
                         </linearGradient>
                         <linearGradient id="fill-payment" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stop-color="var(--pay)" stop-opacity="0.28"/>
@@ -95,18 +95,18 @@
                     </defs>
                     <path d="{{ $area('credit') }}" fill="url(#fill-credit)"/>
                     <path d="{{ $area('payment') }}" fill="url(#fill-payment)"/>
-                    <path d="{{ $line('credit') }}" class="chart-line" stroke="var(--debt)"/>
+                    <path d="{{ $line('credit') }}" class="chart-line" stroke="var(--accent)"/>
                     <path d="{{ $line('payment') }}" class="chart-line" stroke="var(--pay)"/>
                 </svg>
 
                 {{-- hover: guide line, two dots, tooltip (filled by app.js) --}}
                 <div data-guide class="pointer-events-none absolute inset-y-0 hidden w-px bg-muted/40">
-                    <span data-dot-c class="absolute -left-[4px] size-[9px] -translate-y-1/2 rounded-full border-2 border-surface bg-debt"></span>
+                    <span data-dot-c class="absolute -left-[4px] size-[9px] -translate-y-1/2 rounded-full border-2 border-surface bg-accent"></span>
                     <span data-dot-p class="absolute -left-[4px] size-[9px] -translate-y-1/2 rounded-full border-2 border-surface bg-pay"></span>
                 </div>
                 <div data-tip class="pointer-events-none absolute top-0 z-10 hidden min-w-40 flex-col gap-1 rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-lg">
                     <b data-tip-d class="font-semibold"></b>
-                    <span class="flex items-center justify-between gap-4"><span class="flex items-center gap-1.5 text-muted"><span class="size-2 rounded-full bg-debt"></span>{{ __('Crédits') }}</span><b data-tip-c class="tabular-nums"></b></span>
+                    <span class="flex items-center justify-between gap-4"><span class="flex items-center gap-1.5 text-muted"><span class="size-2 rounded-full bg-accent"></span>{{ __('Crédits') }}</span><b data-tip-c class="tabular-nums"></b></span>
                     <span class="flex items-center justify-between gap-4"><span class="flex items-center gap-1.5 text-muted"><span class="size-2 rounded-full bg-pay"></span>{{ __('Encaissements') }}</span><b data-tip-p class="tabular-nums"></b></span>
                 </div>
             </div>

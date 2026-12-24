@@ -6,35 +6,40 @@
 /* "dark:" utilities follow data-theme on the html tag, not the OS setting */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
-/* Theme tokens: the only place colors are defined */
+/*
+ * Theme tokens: the only place colors are defined.
+ * 60-30-10 rule: neutral backgrounds, neutral text, and one accent (blue) for actions.
+ * Color carries meaning only: red = late or blocked, green = paid. Money owed is plain ink.
+ * Every text color passes WCAG AA (4.5:1) on its background.
+ */
 :root,
 [data-theme='dark'] {
-    --paper: #0b0920;
-    --ink: #ecebff;
-    --surface: #15123a;
-    --muted: #a9a6d6;
-    --line: #2a2560;
-    --accent: #8f7bff;
-    --on-accent: #0b0920;
-    --debt: #ffb400;
-    --late: #ff8a8a;
-    --pay: #5eead4;
-    --chip: #1d1950;
+    --paper: #0c111b;
+    --surface: #151b28;
+    --ink: #f2f4f7;
+    --muted: #9aa4b8;
+    --line: #273043;
+    --chip: #1e2637;
+    --accent: #7c9cff;
+    --on-accent: #0c111b;
+    --debt: #f2f4f7;
+    --late: #ff8379;
+    --pay: #4fd394;
     color-scheme: dark;
 }
 
 [data-theme='light'] {
-    --paper: #fff4e0;
-    --ink: #2b1405;
+    --paper: #f6f7f9;
     --surface: #ffffff;
-    --muted: #7a5236;
-    --line: #f1dcc0;
-    --accent: #c2410c;
+    --ink: #111827;
+    --muted: #4b5565;
+    --line: #e3e6ec;
+    --chip: #eef1f6;
+    --accent: #2451c7;
     --on-accent: #ffffff;
-    --debt: #a34a0b;
-    --late: #b91c1c;
-    --pay: #0f766e;
-    --chip: #fde9cc;
+    --debt: #111827;
+    --late: #b42318;
+    --pay: #067647;
     color-scheme: light;
 }
 
@@ -82,11 +87,82 @@
 }
 
 @utility card {
-    @apply rounded-3xl border border-line bg-surface;
+    @apply rounded-2xl border border-line bg-surface;
 }
 
 @utility eyebrow {
     @apply text-xs font-medium tracking-wide text-muted;
+}
+
+/* ---------- Sidebar ---------- */
+.nav-link {
+    @apply relative flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted transition-colors;
+}
+
+.nav-link:hover {
+    @apply bg-chip text-ink;
+}
+
+/* the blue bar grows next to the current page */
+.nav-link::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -0.75rem;
+    top: 50%;
+    width: 3px;
+    height: 0;
+    border-radius: 3px;
+    background: var(--accent);
+    transform: translateY(-50%);
+    transition: height 0.2s ease;
+}
+
+.nav-link[aria-current='page'] {
+    @apply bg-accent/10 font-semibold text-accent;
+}
+
+.nav-link[aria-current='page']::before {
+    height: 1.5rem;
+}
+
+.nav-link svg {
+    transition: transform 0.2s ease;
+}
+
+.nav-link:hover svg {
+    transform: scale(1.12);
+}
+
+/* phone bottom bar */
+.tab-link {
+    @apply flex min-h-12 flex-col items-center justify-center gap-1 text-xs font-medium text-muted;
+}
+
+.tab-link[aria-current='page'] {
+    @apply font-bold text-accent;
+}
+
+/* the little "you are connected" light */
+.net-dot {
+    @apply relative inline-block size-2.5 rounded-full bg-pay;
+}
+
+.net-dot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: inherit;
+    animation: net-ping 2.4s ease-out infinite;
+}
+
+.net-dot[data-off] {
+    @apply bg-late;
+}
+
+@keyframes net-ping {
+    0% { opacity: 0.6; transform: scale(1); }
+    70%, 100% { opacity: 0; transform: scale(2.4); }
 }
 
 /* ---------- Dashboard area chart ---------- */

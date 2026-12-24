@@ -6,7 +6,7 @@
     <main class="wrap flex min-h-dvh flex-col justify-center gap-6 py-10">
         <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <span class="flex size-10 items-center justify-center rounded-xl bg-accent font-display text-xl font-extrabold text-on-accent">K</span>
+                <x-logo class="size-10" />
                 <span class="font-display text-xl font-extrabold">Kridi</span>
             </div>
 

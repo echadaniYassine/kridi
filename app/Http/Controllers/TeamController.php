@@ -27,10 +27,6 @@ class TeamController extends Controller
 
         return view('team.index', [
             'members' => $shop->users()->orderByRaw('role = ? desc', [Role::Owner->value])->orderBy('name')->get(),
-            'permissions' => collect(Permission::cases())->map(fn (Permission $p) => [
-                'permission' => $p,
-                'on' => $shop->cashierCan($p),
-            ]),
             // This month, per member: what they lent and what they collected
             'monthly' => Transaction::query()
                 ->where('occurred_at', '>=', now()->startOfMonth())
@@ -81,20 +77,16 @@ class TeamController extends Controller
         return back()->with('status', $member->isDisabled() ? __('Accès retiré.') : __('Accès rétabli.'));
     }
 
-    public function updatePermissions(Request $request): RedirectResponse
+    /** What this member may do: each one has their own switches. */
+    public function updatePermissions(Request $request, User $member): RedirectResponse
     {
         Gate::authorize('manage-team');
+        abort_unless($member->shop_id === $request->user()->shop_id, 404);
+        abort_if($member->isOwner(), 403);
 
-        $allowed = (array) $request->input('permissions', []);
-        $saved = collect(Permission::cases())
-            ->mapWithKeys(fn (Permission $p) => [$p->value => in_array($p->value, $allowed, true)])
-            ->all();
+        $member->forceFill(['permissions' => Permission::fromForm((array) $request->input('permissions', []))])->save();
 
-        $shop = $request->user()->shop;
-        $shop->cashier_permissions = $saved;
-        $shop->save();
-
-        return back()->with('status', __('Droits du caissier enregistrés.'));
+        return back()->with('status', __('Droits de :name enregistrés.', ['name' => $member->name]));
     }
 
     /** A cashier forgot the password: the owner sets a new one. Their open sessions are closed. */

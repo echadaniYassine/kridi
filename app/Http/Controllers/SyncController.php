@@ -12,7 +12,6 @@ use App\Support\Phone;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -36,7 +35,7 @@ class SyncController extends Controller
     {
         $user = $request->user();
         $shop = $user->shop;
-        $active = $user->is_admin || $shop->isActive();
+        $active = $user->isAdmin() || $shop->isActive();
 
         $base = [
             'generated_at' => now()->toIso8601String(),
@@ -47,7 +46,7 @@ class SyncController extends Controller
             'shop' => [
                 'name' => $shop->name,
                 'active' => $active,
-                'paid_until' => $user->is_admin ? null : $shop->paid_until?->toDateString(),
+                'paid_until' => $user->isAdmin() ? null : $shop->paid_until?->toDateString(),
             ],
             'can' => [
                 'credit' => $user->can('create', [Transaction::class, TransactionType::Credit]),
@@ -130,7 +129,7 @@ class SyncController extends Controller
         $day = Validator::make($item, ['date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today']])->passes() && ! empty($item['date'])
             ? Carbon::createFromFormat('Y-m-d', $item['date'])->startOfDay()
             : today();
-        if (! $request->user()->is_admin && ! $request->user()->shop->allows($day)) {
+        if (! $request->user()->isAdmin() && ! $request->user()->shop->allows($day)) {
             return ['uuid' => $uuid, 'status' => 'rejected', 'reason' => __('Abonnement terminé : contactez le vendeur de Kridi pour le renouveler.')];
         }
 
@@ -141,16 +140,14 @@ class SyncController extends Controller
             'phone' => Phone::normalize($item['phone'] ?? null),
             'address' => $clean($item['address'] ?? '') ?: null,
             'note' => $clean($item['note'] ?? '') ?: null,
-            'whatsapp_consent' => (bool) ($item['whatsapp_consent'] ?? false),
         ];
         $validator = Validator::make($fields, CustomerRequest::rulesFor($request->user()->shop_id));
         if ($validator->fails()) {
             return ['uuid' => $uuid, 'status' => 'rejected', 'reason' => $validator->errors()->first()];
         }
 
-        $customer = new Customer(Arr::except($fields, ['whatsapp_consent']));
+        $customer = new Customer($fields);
         $customer->uuid = $uuid;
-        $customer->whatsapp_consent_at = $fields['whatsapp_consent'] ? now() : null;
         $customer->save();
 
         return ['uuid' => $uuid, 'status' => 'ok', 'id' => $customer->id];

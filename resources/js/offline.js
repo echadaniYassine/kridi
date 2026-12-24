@@ -230,7 +230,6 @@ function queue(form) {
             phone: field('phone').replace(/\D/g, ''),
             address: field('address') || null,
             note: field('note') || null,
-            whatsapp_consent: !!form.querySelector('input[type="checkbox"][name="whatsapp_consent"]')?.checked,
             date: today(),
         };
         if (!item.first_name || !item.last_name) throw word('name');
@@ -314,6 +313,11 @@ const paintBars = () => {
         el.hidden = count === 0;
     });
     document.querySelectorAll('[data-offline-bar]').forEach((el) => { el.hidden = navigator.onLine; });
+    // the live light next to the user's name
+    document.querySelectorAll('[data-net-dot]').forEach((el) => el.toggleAttribute('data-off', !navigator.onLine));
+    document.querySelectorAll('[data-net-label]').forEach((el) => {
+        el.textContent = !navigator.onLine ? el.dataset.offline : (count ? el.dataset.pending.replace(':count', count) : el.dataset.online);
+    });
     document.querySelectorAll('[data-pending-bar]').forEach((el) => {
         el.hidden = count === 0 && state !== 'login';
         const text = el.querySelector('[data-pending-text]');
@@ -602,11 +606,8 @@ if (app && userId) {
     const highlight = (screen) => {
         const path = { dashboard: '/dashboard', customers: '/customers', new: '/customers/create', reminders: '/reminders' }[screen];
         document.querySelectorAll('nav a').forEach((a) => {
-            const on = new URL(a.href).pathname === path;
-            const active = a.closest('aside') ? ['bg-chip', 'font-bold', 'text-ink'] : ['font-bold', 'text-accent'];
-            const idle = ['font-medium', 'text-muted'];
-            a.classList.remove(...active, ...idle);
-            a.classList.add(...(on ? active : idle));
+            if (new URL(a.href).pathname === path) a.setAttribute('aria-current', 'page');
+            else a.removeAttribute('aria-current');
         });
     };
 

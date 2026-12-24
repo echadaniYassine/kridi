@@ -5,8 +5,8 @@
         <a href="{{ route('team.index') }}" class="card flex items-center gap-3 p-4 transition-colors hover:border-accent">
             <svg class="size-6 shrink-0 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 9M22 21a7 7 0 0 0-4-6.3"/></svg>
             <span class="flex flex-1 flex-col">
-                <span class="font-bold">{{ __('Équipe') }}</span>
-                <span class="text-sm text-muted">{{ __('Caissiers, droits et journal d’activité') }}</span>
+                <span class="font-bold">{{ __('Administration') }}</span>
+                <span class="text-sm text-muted">{{ __('Membres, droits et journal d’activité') }}</span>
             </span>
             <svg class="size-5 text-muted rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
         </a>
@@ -56,54 +56,6 @@
             {{ __('Changer le mot de passe') }}
         </button>
     </form>
-
-    {{-- Two-step login: a code from an app on the phone, on top of the password --}}
-    <section class="card flex flex-col gap-4 p-5">
-        <div class="flex flex-col gap-1">
-            <h2 class="text-lg">{{ __('Vérification en deux étapes') }}</h2>
-            <p class="text-sm text-muted">{{ __('En plus du mot de passe, un code de 6 chiffres de Google Authenticator (ou une autre app). Recommandé pour le propriétaire.') }}</p>
-        </div>
-
-        @if (! $user->two_factor_secret)
-            <form method="POST" action="{{ route('two-factor.enable') }}">
-                @csrf
-                <button type="submit" class="h-12 w-full rounded-2xl border border-line font-bold transition-colors hover:border-accent">{{ __('Activer') }}</button>
-            </form>
-        @elseif (! $user->two_factor_confirmed_at)
-            <p class="text-sm">{{ __('1. Scannez ce code avec l’app. 2. Tapez le code affiché.') }}</p>
-            {{-- SVG made by the QR library from our own secret: safe to print as is --}}
-            <div class="self-center rounded-xl bg-white p-3">{!! $user->twoFactorQrCodeSvg() !!}</div>
-            <p class="text-center text-xs text-muted" dir="ltr">{{ decrypt($user->two_factor_secret) }}</p>
-            <form method="POST" action="{{ route('two-factor.confirm') }}" class="flex flex-col gap-3">
-                @csrf
-                <x-input name="code" bag="confirmTwoFactorAuthentication" :label="__('Code')" inputmode="numeric" autocomplete="one-time-code" dir="ltr" required />
-                <button type="submit" class="h-12 rounded-2xl bg-accent font-bold text-on-accent">{{ __('Confirmer') }}</button>
-            </form>
-        @else
-            <p class="font-semibold text-pay">{{ __('Activée') }}</p>
-            @if (session('status') === 'two-factor-authentication-confirmed' || session('status') === 'recovery-codes-generated')
-                <div class="flex flex-col gap-2 rounded-xl border border-dashed border-line p-3">
-                    <p class="text-sm font-semibold">{{ __('Codes de secours : gardez-les sur papier. Chaque code marche une fois si vous perdez votre téléphone.') }}</p>
-                    <ul class="grid grid-cols-2 gap-1 font-mono text-sm" dir="ltr">
-                        @foreach ($user->recoveryCodes() as $code)
-                            <li>{{ $code }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-            <div class="grid grid-cols-2 gap-3">
-                <form method="POST" action="{{ route('two-factor.regenerate-recovery-codes') }}">
-                    @csrf
-                    <button type="submit" class="h-11 w-full rounded-xl border border-line text-sm font-semibold">{{ __('Nouveaux codes de secours') }}</button>
-                </form>
-                <form method="POST" action="{{ route('two-factor.disable') }}" data-confirm="{{ __('Désactiver la vérification en deux étapes ?') }}">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="h-11 w-full rounded-xl border border-line text-sm font-semibold text-late">{{ __('Désactiver') }}</button>
-                </form>
-            </div>
-        @endif
-    </section>
 
     <p class="card rounded-xl px-5 py-4 text-sm text-muted">{{ __('Kridi marche sans internet. Pour l’installer : menu du navigateur → « Ajouter à l’écran d’accueil ».') }}</p>
 

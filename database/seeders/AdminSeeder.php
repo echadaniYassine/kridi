@@ -26,6 +26,9 @@ class AdminSeeder extends Seeder
             return;
         }
 
+        // there is only ever one admin
+        User::query()->where('is_admin', true)->where('email', '!=', $email)->update(['is_admin' => false]);
+
         $user = User::query()->firstWhere('email', $email) ?? new User;
 
         if (! $user->exists) {

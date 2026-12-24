@@ -71,10 +71,7 @@ class CustomerController extends Controller
             return back()->withInput()->withErrors(['first_name' => __('Abonnement terminé : renouvelez pour ajouter des clients.')]);
         }
 
-        $data = $request->payload();
-        $customer = new Customer($data);
-        $customer->whatsapp_consent_at = $data['whatsapp_consent_at'];
-        $customer->save();
+        $customer = Customer::query()->create($request->payload());
 
         return redirect()->route('customers.show', $customer)->with('status', __('Client ajouté.'));
     }
@@ -116,9 +113,7 @@ class CustomerController extends Controller
     {
         Gate::authorize('update', $customer);
 
-        $data = $request->payload($customer);
-        $customer->whatsapp_consent_at = $data['whatsapp_consent_at'];
-        $customer->update($data);
+        $customer->update($request->payload());
 
         return redirect()->route('customers.show', $customer)->with('status', __('Client modifié.'));
     }

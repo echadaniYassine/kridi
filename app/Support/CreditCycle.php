@@ -8,7 +8,7 @@ use Illuminate\Support\Collection;
 
 /**
  * How kridi works in a Moroccan shop: everything taken in a month is paid by the
- * 5th of the next month. Payments always clear the oldest month first.
+ * 5th of the next month. A client more than 60 days past that date is blocked. Payments always clear the oldest month first.
  *
  * Given one customer's operations, this tells for each month: what was taken, what is
  * already paid back, and the day it was fully paid (the "receipt" date).
@@ -24,10 +24,13 @@ class CreditCycle
         return $month->startOfMonth()->addMonthNoOverflow()->addDays(self::GRACE_DAYS - 1)->endOfDay();
     }
 
-    /** From this day a client who still owes this month is blocked: the next month's margin is over too. */
+    /** Days of delay allowed before the client is blocked. */
+    public const BLOCK_AFTER_DAYS = 60;
+
+    /** After this moment a client who still owes this month is blocked: more than 60 days past the due date. */
     public static function blockDate(CarbonImmutable $month): CarbonImmutable
     {
-        return self::dueDate($month->startOfMonth()->addMonthNoOverflow());
+        return self::dueDate($month)->addDays(self::BLOCK_AFTER_DAYS);
     }
 
     /**

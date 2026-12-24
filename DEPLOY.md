@@ -48,9 +48,7 @@ php artisan config:cache
 php artisan db:seed --class=AdminSeeder --force
 ```
 
-(Or, for an account that already exists: `php artisan kridi:make-admin your@email`.)
-
-Log in, turn on two-step login in Réglages, then open `/admin/shops`.
+Log in with that account: it opens on the admin dashboard (`/admin`). Only the account named in `ADMIN_EMAIL` can be admin.
 
 ## 5. Daily backup
 

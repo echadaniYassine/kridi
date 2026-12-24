@@ -15,11 +15,11 @@ Demo login: `demo@kridi.test` / `password` (owner). Assistants: `caissier@kridi.
 
 - One account per shop, with the shop type chosen at signup (épicerie, pharmacie, aluminium…), French and Arabic (RTL)
 - Clients: first name, last name, phone, address, note; search by name or phone
-- Monthly kridi: credit of a month is due on the 5th of the next month. After that the client is late and appears in Relances; if a month is still unpaid when the next one is due, the client is blocked (payments only) until the owner unlocks them for the rest of the month
+- Monthly kridi: credit of a month is due on the 5th of the next month. After that the client is late and appears in Relances; more than 60 days late, the client is blocked (payments only) until the owner unlocks them for the rest of the month
 - No advance: a payment can never be more than what the client owes
 - Monthly receipt PDF made automatically when a month is fully paid, with the due date, the payment date and the days late
 - PDFs in the app language, with a button for the other language
-- Team: owner and cashiers with permissions, activity log, per-member report
+- Administration (shop owner): members with their own permissions, activity log, per-member report
 - Works without internet (installable web app): home, clients, history, new client, credit and payment, with the same menu; everything is sent automatically when the connection returns
 - Subscription paid in cash: 30-day trial, then the admin sets the "paid until" date; an unpaid or stopped shop is locked, online and offline (nothing is deleted)
 - Platform admin: shops, payments, stop/reactivate, and each account's last connection, IP address and browser

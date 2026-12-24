@@ -17,7 +17,7 @@
                 @endforeach
             </div>
             @error('business_type')
-                <p class="text-sm font-medium text-debt">{{ $message }}</p>
+                <p class="text-sm font-medium text-late">{{ $message }}</p>
             @enderror
         </fieldset>
         <x-input name="email" type="email" :label="__('E-mail')" autocomplete="email" required />

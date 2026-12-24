@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminOverviewController;
 use App\Http\Controllers\AdminShopController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\CustomerController;
@@ -55,7 +56,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/team/members/{member}/report.pdf', [TeamMemberController::class, 'pdf'])->name('team.members.pdf');
     Route::patch('/team/members/{member}/password', [TeamController::class, 'resetMemberPassword'])->name('team.members.password');
     Route::patch('/team/members/{member}/access', [TeamController::class, 'disableMember'])->name('team.members.access');
-    Route::put('/team/permissions', [TeamController::class, 'updatePermissions'])->name('team.permissions');
+    Route::put('/team/members/{member}/permissions', [TeamController::class, 'updatePermissions'])->name('team.members.permissions');
     Route::put('/settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password');
     Route::resource('customers', CustomerController::class);
     Route::get('customers/{customer}/receipts/{receipt}/pdf', [ReceiptController::class, 'pdf'])->name('customers.receipts.pdf');
@@ -73,7 +74,10 @@ Route::middleware('auth')->group(function () {
 
 // Platform admin (you): shops and their cash subscriptions. 404 for everyone else.
 Route::middleware(['auth', EnsurePlatformAdmin::class])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', AdminOverviewController::class)->name('home');
     Route::get('/shops', [AdminShopController::class, 'index'])->name('shops.index');
+    Route::put('/users/{user}/permissions', [AdminUserController::class, 'permissions'])->name('users.permissions');
+    Route::patch('/users/{user}/password', [AdminUserController::class, 'password'])->name('users.password');
     Route::post('/shops/{shop}/payments', [AdminShopController::class, 'recordPayment'])->name('shops.payments.store');
     Route::patch('/shops/{shop}/suspension', [AdminShopController::class, 'suspension'])->name('shops.suspension');
     Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');

@@ -11,6 +11,6 @@
         {{ $attributes->merge(['class' => 'h-12 rounded-2xl border border-line bg-surface px-4 text-base text-ink outline-none transition-colors focus:border-accent']) }}
     >
     @error($name, $bag)
-        <p id="{{ $bag }}-{{ $name }}-error" class="text-sm font-medium text-debt">{{ $message }}</p>
+        <p id="{{ $bag }}-{{ $name }}-error" class="text-sm font-medium text-late">{{ $message }}</p>
     @enderror
 </div>

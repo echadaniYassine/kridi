@@ -40,6 +40,7 @@ class Customer extends Model
         // `name` keeps the full name, so search, lists and PDFs keep working with one column
         static::creating(function (Customer $customer) {
             $customer->uuid ??= (string) Str::uuid7(); // a phone offline may have chosen it already
+            $customer->whatsapp_consent_at ??= now(); // reminders are allowed by default
         });
 
         static::saving(function (Customer $customer) {

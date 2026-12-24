@@ -516,5 +516,17 @@
     "Comptes arrêtés": "حسابات موقوفة",
     "Nom, e-mail ou magasin": "الاسم أو البريد أو المحل",
     "Arrêté": "موقوف",
-    "Kridi marche sans internet. Pour l’installer : menu du navigateur → « Ajouter à l’écran d’accueil ».": "Kridi يعمل بدون إنترنت. لتثبيته: قائمة المتصفح ← «إضافة إلى الشاشة الرئيسية»."
+    "Kridi marche sans internet. Pour l’installer : menu du navigateur → « Ajouter à l’écran d’accueil ».": "Kridi يعمل بدون إنترنت. لتثبيته: قائمة المتصفح ← «إضافة إلى الشاشة الرئيسية».",
+    "Droits de :name enregistrés.": "تم حفظ صلاحيات :name.",
+    "Un mois reste impayé plus de 60 jours après la date limite. Ce client peut seulement payer.": "شهر بقي بدون أداء أكثر من 60 يومًا بعد الأجل. هذا الزبون يمكنه الأداء فقط.",
+    "Plateforme": "المنصة",
+    "Vue d’ensemble": "نظرة عامة",
+    "Compte": "الحساب",
+    "Carnet": "الكناش",
+    "Gestion": "التسيير",
+    "Administrateur": "مدير المنصة",
+    "Aucun paiement.": "لا يوجد أي أداء.",
+    "Dernières connexions": "آخر الاتصالات",
+    "Droits de :name": "صلاحيات :name",
+    "Membres, droits et journal d’activité": "الأعضاء والصلاحيات وسجل النشاط"
 }

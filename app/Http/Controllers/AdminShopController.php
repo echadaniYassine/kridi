@@ -17,10 +17,11 @@ class AdminShopController extends Controller
         $search = trim((string) $request->query('q'));
 
         $shops = Shop::query()
+            ->customerShops()
             ->with('owner')
             ->withCount(['customers' => fn ($q) => $q->withoutGlobalScopes()->whereNull('deleted_at')])
-            ->when($search !== '', fn ($q) => $q->where('name', 'like', '%'.$search.'%')
-                ->orWhereHas('owner', fn ($o) => $o->where('email', 'like', '%'.$search.'%')))
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', '%'.$search.'%')
+                ->orWhereHas('owner', fn ($o) => $o->where('email', 'like', '%'.$search.'%'))))
             ->orderByRaw('paid_until is null, paid_until asc')
             ->paginate(30)->withQueryString();
 
@@ -28,10 +29,10 @@ class AdminShopController extends Controller
             'shops' => $shops,
             'search' => $search,
             'counts' => [
-                'all' => Shop::count(),
-                'active' => Shop::query()->whereNull('suspended_at')->where(fn ($q) => $q->whereNull('paid_until')->orWhereDate('paid_until', '>=', today()))->count(),
-                'ending' => Shop::query()->whereBetween('paid_until', [today(), today()->addDays(7)])->count(),
-                'expired' => Shop::query()->where(fn ($q) => $q->whereNotNull('suspended_at')->orWhereDate('paid_until', '<', today()))->count(),
+                'all' => Shop::query()->customerShops()->count(),
+                'active' => Shop::query()->customerShops()->running()->count(),
+                'ending' => Shop::query()->customerShops()->whereNull('suspended_at')->whereBetween('paid_until', [today(), today()->addDays(7)])->count(),
+                'expired' => Shop::query()->customerShops()->stopped()->count(),
             ],
             'recent' => SubscriptionPayment::query()->with(['recorder'])->latest('id')->limit(10)->get()
                 ->each(fn ($p) => $p->setRelation('shop', Shop::find($p->shop_id))),

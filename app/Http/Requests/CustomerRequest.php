@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Customer;
 use App\Support\Phone;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -56,7 +55,6 @@ class CustomerRequest extends FormRequest
             ],
             'address' => ['nullable', 'string', 'max:255'],
             'note' => ['nullable', 'string', 'max:500'],
-            'whatsapp_consent' => ['boolean'],
         ];
     }
 
@@ -75,17 +73,14 @@ class CustomerRequest extends FormRequest
     }
 
     /**
-     * Fields for the model. Consent keeps its first date while it stays ticked.
+     * Fields for the model.
      *
      * @return array<string, mixed>
      */
-    public function payload(?Customer $existing = null): array
+    public function payload(): array
     {
         $data = $this->safe()->only(['first_name', 'last_name', 'phone', 'address', 'note']);
-        $data['address'] = $data['address'] ?: null;
-        $data['whatsapp_consent_at'] = $this->boolean('whatsapp_consent')
-            ? ($existing?->whatsapp_consent_at ?? now())
-            : null;
+        $data['address'] = $data['address'] ?? null;
 
         return $data;
     }

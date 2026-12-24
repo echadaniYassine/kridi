@@ -7,36 +7,50 @@
         'new' => 'M12 8v8M8 12h8M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',
         'team' => 'M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6zM9 12l2 2 4-4',
         'reminders' => 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0',
-        'admin' => 'M4 21V8l8-5 8 5v13M9 21v-6h6v6M9 10h.01M15 10h.01',
+        'shops' => 'M4 21V8l8-5 8 5v13M9 21v-6h6v6M9 10h.01M15 10h.01',
+        'users' => 'M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 9M22 21a7 7 0 0 0-4-6.3',
         'settings' => 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1',
     ];
 
-    // Phone: 4 tabs at the bottom. Computer: the same links in a sidebar, plus Team for the owner.
-    $tabs = [
-        'dashboard' => ['route' => 'dashboard', 'label' => __('Accueil')],
-        'customers' => ['route' => 'customers.index', 'label' => __('Clients')],
-        'new' => ['route' => 'customers.create', 'label' => __('Nouveau')],
-        'reminders' => ['route' => 'reminders.index', 'label' => __('Relances')],
-        'settings' => ['route' => 'settings.edit', 'label' => __('Réglages')],
-    ];
+    $link = fn (string $route, string $label) => ['route' => $route, 'label' => $label];
 
-    $side = [
-        'dashboard' => ['route' => 'dashboard', 'label' => __('Accueil')],
-        'customers' => ['route' => 'customers.index', 'label' => __('Clients')],
-        'new' => ['route' => 'customers.create', 'label' => __('Nouveau client')],
-        'reminders' => ['route' => 'reminders.index', 'label' => __('Relances')],
-    ];
-    if (auth()->user()->can('manage-team')) {
-        $side['team'] = ['route' => 'team.index', 'label' => __('Équipe')];
-    }
-    $side['settings'] = ['route' => 'settings.edit', 'label' => __('Réglages')];
-    if (auth()->user()->is_admin) {
-        $side['admin'] = ['route' => 'admin.shops.index', 'label' => __('Administration')];
+    // Computer: links in groups in a sidebar. Phone: the main ones as tabs at the bottom.
+    if (auth()->user()->isAdmin()) {
+        // the platform admin runs the business, not a shop: their own menu
+        $groups = [
+            __('Plateforme') => [
+                'dashboard' => $link('admin.home', __('Vue d’ensemble')),
+                'shops' => $link('admin.shops.index', __('Magasins')),
+                'users' => $link('admin.users.index', __('Utilisateurs')),
+            ],
+            __('Compte') => ['settings' => $link('settings.edit', __('Réglages'))],
+        ];
+        $tabs = array_merge(...array_values($groups));
+    } else {
+        $groups = [
+            __('Carnet') => [
+                'dashboard' => $link('dashboard', __('Accueil')),
+                'customers' => $link('customers.index', __('Clients')),
+                'new' => $link('customers.create', __('Nouveau client')),
+                'reminders' => $link('reminders.index', __('Relances')),
+            ],
+            __('Gestion') => array_filter([
+                'team' => auth()->user()->can('manage-team') ? $link('team.index', __('Administration')) : null,
+                'settings' => $link('settings.edit', __('Réglages')),
+            ]),
+        ];
+        $tabs = [
+            'dashboard' => $link('dashboard', __('Accueil')),
+            'customers' => $link('customers.index', __('Clients')),
+            'new' => $link('customers.create', __('Nouveau')),
+            'reminders' => $link('reminders.index', __('Relances')),
+            'settings' => $link('settings.edit', __('Réglages')),
+        ];
     }
 
     $user = auth()->user();
     $shop = $user->shop;
-    $badge = \App\Support\ReminderQueue::badge($user->shop_id);
+    $badge = $user->isAdmin() ? 0 : \App\Support\ReminderQueue::badge($user->shop_id);
     $badges = [
         'reminders' => $badge,
     ];
@@ -44,30 +58,43 @@
 
 <x-layouts.app :title="$title">
     {{-- Computer sidebar (hidden on phones) --}}
-    <aside class="fixed inset-y-0 start-0 hidden w-60 flex-col gap-1.5 border-e border-line bg-surface px-4 py-6 lg:flex">
-        <div class="flex items-center gap-2.5 px-2 pb-5">
-            <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent font-display text-xl font-extrabold text-on-accent">K</span>
+    <aside class="fixed inset-y-0 start-0 hidden w-64 flex-col border-e border-line bg-surface px-3 py-5 lg:flex">
+        <div class="flex items-center gap-3 px-2 pb-6">
+            <x-logo class="size-10" />
             <span class="flex min-w-0 flex-col">
-                <span class="truncate text-sm font-bold">{{ $shop->name }}</span>
-                <span class="truncate text-xs text-muted">{{ $shop->business_type->label() }} · {{ $user->role->label() }}</span>
+                <span class="truncate font-display text-lg leading-tight font-extrabold">Kridi</span>
+                <span class="truncate text-xs text-muted">{{ $user->isAdmin() ? __('Administrateur') : $shop->name }}</span>
             </span>
         </div>
 
-        <nav aria-label="{{ __('Navigation principale') }}" class="flex flex-col gap-1">
-            @foreach ($side as $key => $link)
-                <a href="{{ route($link['route']) }}" @if ($active === $key) aria-current="page" @endif
-                    class="flex h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors {{ $active === $key ? 'bg-chip font-bold text-ink' : 'font-medium text-muted hover:bg-chip hover:text-ink' }}">
-                    <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icons[$key] }}"/></svg>
-                    <span class="flex-1">{{ $link['label'] }}</span>
-                    @if (($badges[$key] ?? 0) > 0)
-                        <span class="rounded-md px-1.5 text-xs font-bold {{ $key === 'reminders' ? 'bg-late/15 text-late' : 'bg-debt/15 text-debt' }}">{{ $badges[$key] }}</span>
-                    @endif
-                </a>
+        <nav aria-label="{{ __('Navigation principale') }}" class="flex flex-col gap-5 overflow-y-auto px-1">
+            @foreach ($groups as $group => $links)
+                <div class="flex flex-col gap-1">
+                    <span class="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">{{ $group }}</span>
+                    @foreach ($links as $key => $item)
+                        <a href="{{ route($item['route']) }}" @if ($active === $key) aria-current="page" @endif class="nav-link">
+                            <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icons[$key] }}"/></svg>
+                            <span class="flex-1">{{ $item['label'] }}</span>
+                            @if (($badges[$key] ?? 0) > 0)
+                                <span class="rounded-full bg-late/10 px-2 py-0.5 text-xs font-bold text-late">{{ $badges[$key] }}</span>
+                            @endif
+                        </a>
+                    @endforeach
+                </div>
             @endforeach
         </nav>
 
-        <div class="mt-auto flex flex-col gap-2 border-t border-line pt-4">
-            <span class="truncate px-3 text-xs text-muted">{{ $user->email }}</span>
+        <div class="mt-auto flex flex-col gap-3 border-t border-line px-1 pt-4">
+            <div class="flex items-center gap-3 px-2">
+                <span class="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-chip text-sm font-bold">{{ mb_strtoupper(mb_substr($user->name, 0, 2)) }}</span>
+                <span class="flex min-w-0 flex-1 flex-col">
+                    <span class="truncate text-sm font-semibold">{{ $user->name }}</span>
+                    <span class="flex items-center gap-2 text-xs text-muted">
+                        <span class="net-dot" data-net-dot></span>
+                        <span data-net-label data-online="{{ __('En ligne') }}" data-offline="{{ __('Hors ligne') }}" data-pending="{{ __(':count à envoyer') }}">{{ __('En ligne') }}</span>
+                    </span>
+                </span>
+            </div>
             <div class="flex gap-2">
                 <button type="button" data-theme-toggle aria-label="{{ __('Thème') }}"
                     class="flex h-10 flex-1 items-center justify-center rounded-xl border border-line transition-colors hover:border-accent">
@@ -86,13 +113,13 @@
         </div>
     </aside>
 
-    <div class="lg:ps-60">
+    <div class="lg:ps-64">
         <div class="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-5 px-5 pt-5 pb-28 lg:px-8 lg:pt-8 lg:pb-12 {{ $wide ? 'lg:max-w-6xl' : 'lg:max-w-2xl' }}">
             {{-- Filled by offline.js: no internet, items waiting to be sent, items the server refused --}}
             <p data-offline-bar hidden role="status" data-needs-net="{{ __('Cette action a besoin d’internet.') }}" class="rounded-xl border border-late/40 bg-late/10 px-4 py-3 text-sm font-medium text-late">
                 {{ __('Pas d’internet. Vous pouvez continuer : tout sera envoyé au retour de la connexion.') }}
             </p>
-            <p data-pending-bar hidden role="status" class="rounded-xl bg-chip px-4 py-2 text-sm font-medium text-debt">
+            <p data-pending-bar hidden role="status" class="rounded-xl bg-chip px-4 py-2 text-sm font-medium text-late">
                 <span data-pending-text data-text="{{ __(':count à envoyer') }}"></span>
                 <a data-login-link hidden href="{{ route('login') }}" class="ms-2 underline">{{ __('Reconnectez-vous') }}</a>
             </p>
@@ -126,21 +153,20 @@
 
     {{-- Phone tab bar (hidden on computers) --}}
     <nav aria-label="{{ __('Navigation principale') }}" class="fixed inset-x-0 bottom-0 border-t border-line bg-surface lg:hidden">
-        <div class="mx-auto grid max-w-md grid-cols-5 px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            @foreach ($tabs as $key => $link)
+        <div class="mx-auto grid max-w-md auto-cols-fr grid-flow-col px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            @foreach ($tabs as $key => $item)
                 @php($on = $active === $key || ($key === 'settings' && $active === 'team'))
-                <a href="{{ route($link['route']) }}" @if ($on) aria-current="page" @endif
-                    class="flex min-h-12 flex-col items-center justify-center gap-1 text-xs {{ $on ? 'font-bold text-accent' : 'font-medium text-muted' }}">
+                <a href="{{ route($item['route']) }}" @if ($on) aria-current="page" @endif class="tab-link">
                     <span class="relative">
                         <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icons[$key] }}"/></svg>
                         @if ($key === 'dashboard')
-                            <span data-sync-badge hidden class="absolute -end-2 -top-1 min-w-4 rounded-full bg-debt px-1 text-center text-[10px] leading-4 font-bold text-paper"></span>
+                            <span data-sync-badge hidden class="absolute -end-2 -top-1 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] leading-4 font-bold text-on-accent"></span>
                         @endif
                         @if ($key === 'reminders' && $badge > 0)
                             <span class="absolute -end-2 -top-1 min-w-4 rounded-full bg-late px-1 text-center text-[10px] leading-4 font-bold text-paper">{{ $badge }}</span>
                         @endif
                     </span>
-                    {{ $link['label'] }}
+                    {{ $item['label'] }}
                 </a>
             @endforeach
         </div>

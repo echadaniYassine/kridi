@@ -1,10 +1,8 @@
-<x-app-shell :title="__('Administration')" active="admin" wide>
+<x-app-shell :title="__('Administration')" active="users" wide>
     <header class="flex flex-col gap-1">
         <h1 class="font-sans text-2xl font-semibold tracking-tight">{{ __('Utilisateurs') }}</h1>
         <p class="text-sm text-muted">{{ __('Dernière connexion, adresse IP et navigateur de chaque compte.') }}</p>
     </header>
-
-    @include('admin._tabs', ['tab' => 'users'])
 
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
         @foreach ([__('Comptes') => $counts['all'], __('Connectés sous 24 h') => $counts['day'], __('Connectés sous 7 j') => $counts['week'], __('Comptes arrêtés') => $counts['disabled']] as $label => $value)

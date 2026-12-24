@@ -8,6 +8,7 @@ use App\Enums\Role;
 use Carbon\CarbonInterface;
 use Database\Factories\ShopFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -55,6 +56,22 @@ class Shop extends Model
     public function daysLeft(): ?int
     {
         return $this->paid_until === null ? null : (int) today()->diffInDays($this->paid_until, false);
+    }
+
+    /** Shops that use Kridi (not the admin's own). */
+    public function scopeCustomerShops(Builder $query): void
+    {
+        $query->whereDoesntHave('users', fn (Builder $q) => $q->where('is_admin', true));
+    }
+
+    public function scopeRunning(Builder $query): void
+    {
+        $query->whereNull('suspended_at')->where(fn (Builder $q) => $q->whereNull('paid_until')->orWhereDate('paid_until', '>=', today()));
+    }
+
+    public function scopeStopped(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q->whereNotNull('suspended_at')->orWhereDate('paid_until', '<', today()));
     }
 
     public function subscriptionPayments(): HasMany

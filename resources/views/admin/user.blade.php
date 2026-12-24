@@ -1,4 +1,4 @@
-<x-app-shell :title="$account->name" active="admin" wide>
+<x-app-shell :title="$account->name" active="users" wide>
     <header class="flex flex-col gap-1">
         <a href="{{ route('admin.users.index') }}" class="text-sm font-semibold text-accent hover:underline">{{ __('Utilisateurs') }}</a>
         <h1 class="font-sans text-2xl font-semibold tracking-tight">{{ $account->name }}</h1>
@@ -21,6 +21,24 @@
                 <button type="submit" class="h-11 rounded-xl border border-line px-4 text-sm font-semibold">{{ __('Déconnecter ses appareils') }}</button>
             </form>
         </div>
+    @endunless
+
+    @unless ($account->isOwner() || $account->is_admin)
+        <section class="card flex flex-col gap-2 rounded-xl p-5">
+            <h2 class="font-sans text-base font-semibold">{{ __('Droits de :name', ['name' => $account->name]) }}</h2>
+            <x-permissions-form :member="$account" :action="route('admin.users.permissions', $account)" />
+        </section>
+    @endunless
+
+    @unless ($account->is(auth()->user()))
+        <form method="POST" action="{{ route('admin.users.password', $account) }}" class="card flex flex-col gap-3 rounded-xl p-5">
+            @csrf
+            @method('PATCH')
+            <h2 class="font-sans text-base font-semibold">{{ __('Nouveau mot de passe') }}</h2>
+            <x-input name="password" type="password" :label="__('Mot de passe')" autocomplete="new-password" required />
+            <x-input name="password_confirmation" type="password" :label="__('Confirmer le mot de passe')" autocomplete="new-password" required />
+            <button type="submit" class="h-11 rounded-xl border border-line text-sm font-semibold">{{ __('Changer le mot de passe') }}</button>
+        </form>
     @endunless
 
     <section class="card flex flex-col rounded-xl">

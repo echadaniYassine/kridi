@@ -14,7 +14,7 @@
         return [
             // the isolate marks keep "+12,5 %" in one piece inside Arabic text
             'text' => "\u{2066}".($value > 0 ? '+' : '').number_format($value, 1, ',', '')." %\u{2069} ".__('vs mois dernier'),
-            'class' => $good ? 'text-pay' : 'text-late',
+            'class' => $good ? 'text-pay' : 'text-muted',
         ];
     };
 
@@ -58,7 +58,7 @@
 <x-app-shell :title="__('Tableau de bord')" active="dashboard" wide>
     <header class="flex items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-3">
-            <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent font-display text-xl font-extrabold text-on-accent lg:hidden">K</span>
+            <x-logo class="size-10 lg:hidden" />
             <div class="flex min-w-0 flex-col">
                 <span class="truncate font-bold lg:hidden">{{ auth()->user()->shop_name }}</span>
                 <h1 class="hidden font-sans text-2xl font-semibold tracking-tight lg:block">{{ __('Tableau de bord') }}</h1>
@@ -100,9 +100,9 @@
                 </div>
                 <span class="text-xl font-bold tracking-tight tabular-nums lg:text-2xl" dir="ltr">{{ $kpi['value'] }}<span class="ms-1 text-sm font-medium text-muted">{{ $kpi['unit'] }}</span></span>
                 @if (isset($kpi['sub']['href']))
-                    <a href="{{ $kpi['sub']['href'] }}" class="truncate text-xs font-medium hover:underline {{ $kpi['sub']['class'] }}">{{ $kpi['sub']['text'] }}</a>
+                    <a href="{{ $kpi['sub']['href'] }}" class="leading-tight text-xs font-medium hover:underline {{ $kpi['sub']['class'] }}">{{ $kpi['sub']['text'] }}</a>
                 @else
-                    <span class="truncate text-xs {{ $kpi['sub']['class'] }}">{{ $kpi['sub']['text'] }}</span>
+                    <span class="leading-tight text-xs {{ $kpi['sub']['class'] }}">{{ $kpi['sub']['text'] }}</span>
                 @endif
             </div>
         @endforeach

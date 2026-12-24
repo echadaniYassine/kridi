@@ -22,7 +22,7 @@
     </label>
 </fieldset>
 @error('type')
-    <p class="text-sm font-medium text-debt">{{ $message }}</p>
+    <p class="text-sm font-medium text-late">{{ $message }}</p>
 @enderror
 
 <div class="card flex flex-col gap-1.5 p-4">
@@ -35,7 +35,7 @@
         <span class="text-lg font-bold text-muted">{{ __('DH') }}</span>
     </div>
     @error('amount')
-        <p id="amount-error" class="text-sm font-medium text-debt">{{ $message }}</p>
+        <p id="amount-error" class="text-sm font-medium text-late">{{ $message }}</p>
     @enderror
 </div>
 

@@ -30,6 +30,17 @@ enum Permission: string
         };
     }
 
+    /**
+     * Ticked checkboxes -> every permission with true or false.
+     *
+     * @param  array<int, string>  $ticked
+     * @return array<string, bool>
+     */
+    public static function fromForm(array $ticked): array
+    {
+        return collect(self::cases())->mapWithKeys(fn (self $p) => [$p->value => in_array($p->value, $ticked, true)])->all();
+    }
+
     /** Safe defaults for a new cashier: can sell on credit and take money, nothing else. */
     public static function cashierDefaults(): array
     {

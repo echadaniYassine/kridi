@@ -19,7 +19,6 @@ class ThrottleAccountForms
         'register' => [5, 3600],
         'forgot-password' => [5, 900],
         'reset-password' => [10, 900],
-        'two-factor-challenge' => [10, 300],
         'user/confirm-password' => [10, 300],
         'locale' => [30, 60],
     ];

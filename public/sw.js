@@ -5,7 +5,7 @@
  *   (/offline) is shown at the same address, and draws that screen from this browser's copy
  * - client data is not stored here: it lives in the browser storage of the logged-in user
  */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const ASSETS = 'kridi-assets-' + VERSION;
 const PAGES = 'kridi-pages';
 const PATIENCE = 8000;
@@ -34,7 +34,7 @@ const offlinePage = async () => (await caches.open(PAGES)).match('/offline');
 
 const noCopy = () => new Response(
     '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Kridi</title>'
-    + '<body style="font-family:sans-serif;padding:2rem;background:#0b0920;color:#fff">'
+    + '<body style="font-family:sans-serif;padding:2rem;background:#0c111b;color:#fff">'
     + '<h1>Pas de connexion · لا يوجد اتصال</h1><p>Ouvrez Kridi une fois avec internet pour l’utiliser sans.</p>',
     { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
 );

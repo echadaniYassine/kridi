@@ -66,7 +66,7 @@
     @if ($customer->blocked)
         <div class="flex flex-col gap-2 rounded-2xl border border-late/40 bg-late/10 p-4 text-sm">
             <span class="font-bold text-late">{{ __('Crédit bloqué') }}</span>
-            <span>{{ __('Un mois reste impayé après la marge du mois suivant. Ce client peut seulement payer.') }}</span>
+            <span>{{ __('Un mois reste impayé plus de 60 jours après la date limite. Ce client peut seulement payer.') }}</span>
             @if (auth()->user()->isOwner())
                 <form method="POST" action="{{ route('customers.unlock', $customer) }}">
                     @csrf
@@ -157,14 +157,6 @@
     </section>
 
     {{-- WhatsApp reminder: opens WhatsApp with the message ready, the owner presses Send --}}
-    @if ($reminders['main'] && ! $customer->hasConsent())
-        <p class="rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-muted">
-            {{ __('Accord WhatsApp non enregistré pour ce client.') }}
-            @can('update', $customer)
-                <a href="{{ route('customers.edit', $customer) }}" class="font-bold text-accent">{{ __('Enregistrer son accord') }}</a>
-            @endcan
-        </p>
-    @endif
     @if ($reminders['main'])
         <div class="flex flex-col gap-1.5">
             <div class="flex gap-2">

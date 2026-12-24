@@ -29,7 +29,7 @@
         'payment' => __('Paiement'),
         'history' => __('Historique'),
         'blocked' => __('Crédit bloqué'),
-        'blocked_text' => __('Un mois reste impayé après la marge du mois suivant. Ce client peut seulement payer.'),
+        'blocked_text' => __('Un mois reste impayé plus de 60 jours après la date limite. Ce client peut seulement payer.'),
         'not_sent' => __('pas encore envoyé'),
         'you' => __('vous'),
         'by' => __('par :name'),

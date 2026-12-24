@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Permission;
 use App\Enums\Role;
 use App\Models\Customer;
 use App\Models\Shop;
@@ -109,11 +110,15 @@ class TeamPermissionsTest extends TestCase
         $customer = Customer::factory()->for($this->shop)->create();
         $line = Transaction::factory()->for($customer)->credit('100.00')->create();
 
-        $this->actingAs($this->owner)->put(route('team.permissions'), [
+        $this->actingAs($this->owner)->put(route('team.members.permissions', $this->cashier), [
             'permissions' => ['take_payment', 'edit_delete'],
         ])->assertRedirect();
 
-        $this->actingAs($this->cashier);
+        // each member has their own switches: another cashier keeps the defaults
+        $other = User::factory()->cashier()->for($this->shop)->create();
+        $this->assertFalse($other->hasPermission(Permission::EditDelete));
+
+        $this->actingAs($this->cashier->fresh());
         $this->put(route('transactions.update', $line), ['type' => 'credit', 'amount' => '90', 'date' => now()->toDateString()])
             ->assertRedirect();
         $this->assertSame('90.00', $line->fresh()->amount);

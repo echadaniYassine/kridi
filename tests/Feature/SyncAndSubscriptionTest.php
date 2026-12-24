@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Permission;
 use App\Models\Customer;
 use App\Models\Shop;
 use App\Models\Transaction;
 use App\Models\User;
 use Database\Seeders\AdminSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -120,11 +122,24 @@ class SyncAndSubscriptionTest extends TestCase
             ->assertJsonPath('customers.0.operations.0.mine', true)
             ->assertJsonStructure(['now', 'totals' => ['payment_month']]);
 
-        $this->postJson(route('sync.push'), ['customers' => [['uuid' => (string) Str::uuid7(), 'first_name' => 'Sara', 'last_name' => 'Idrissi', 'phone' => '0655443322', 'note' => 'Voisine', 'whatsapp_consent' => true]]])
+        $this->postJson(route('sync.push'), ['customers' => [['uuid' => (string) Str::uuid7(), 'first_name' => 'Sara', 'last_name' => 'Idrissi', 'phone' => '0655443322', 'note' => 'Voisine']]])
             ->assertJsonPath('results.0.status', 'ok');
         $new = Customer::where('first_name', 'Sara')->sole();
         $this->assertSame('Voisine', $new->note);
         $this->assertNotNull($new->whatsapp_consent_at);
+    }
+
+    public function test_admin_sets_a_members_permissions_and_password(): void
+    {
+        $cashier = User::factory()->cashier()->create();
+        $admin = $this->platformAdmin();
+
+        $this->actingAs($admin)->put(route('admin.users.permissions', $cashier), ['permissions' => ['view_reports']])->assertSessionHasNoErrors();
+        $this->assertTrue($cashier->fresh()->hasPermission(Permission::ViewReports));
+        $this->assertFalse($cashier->fresh()->hasPermission(Permission::AddCredit));
+
+        $this->patch(route('admin.users.password', $cashier), ['password' => 'Newpass123', 'password_confirmation' => 'Newpass123'])->assertSessionHasNoErrors();
+        $this->assertTrue(Hash::check('Newpass123', $cashier->fresh()->password));
     }
 
     public function test_admin_sees_last_connection_ip_and_browser_and_can_stop_an_account_or_a_shop(): void
@@ -135,8 +150,7 @@ class SyncAndSubscriptionTest extends TestCase
         $this->assertDatabaseHas('user_connections', ['user_id' => $owner->id, 'ip' => '41.92.10.5']);
         $this->get(route('admin.users.index'))->assertNotFound();
 
-        $admin = User::factory()->create();
-        $admin->forceFill(['is_admin' => true, 'two_factor_secret' => encrypt('x'), 'two_factor_confirmed_at' => now()])->save();
+        $admin = $this->platformAdmin();
         $this->flushSession();
         $this->actingAs($admin);
         $this->get(route('admin.users.index'))->assertOk();
@@ -167,17 +181,20 @@ class SyncAndSubscriptionTest extends TestCase
         $this->get(route('dashboard'))->assertSee('Votre abonnement se termine dans 3 jours.');
     }
 
-    public function test_only_the_platform_admin_with_two_step_login_opens_the_admin_and_records_a_payment(): void
+    public function test_only_the_one_admin_account_opens_the_admin_and_records_a_payment(): void
     {
         $owner = User::factory()->create();
         $this->actingAs($owner)->get(route('admin.shops.index'))->assertNotFound();
 
-        $admin = User::factory()->create();
-        $admin->forceFill(['is_admin' => true])->save();
-        $this->actingAs($admin)->get(route('admin.shops.index'))->assertRedirect(route('settings.edit'));
+        $admin = $this->platformAdmin();
+        // the flag alone is not enough: it must be the account named in .env
+        $owner->forceFill(['is_admin' => true])->save();
+        $this->actingAs($owner->fresh())->get(route('admin.home'))->assertNotFound();
+        $owner->forceFill(['is_admin' => false])->save();
 
-        $admin->forceFill(['two_factor_secret' => encrypt('x'), 'two_factor_confirmed_at' => now()])->save();
-        $this->actingAs($admin->fresh())->get(route('admin.shops.index'))->assertOk()->assertSee($owner->shop->name);
+        $this->actingAs($admin)->get(route('dashboard'))->assertRedirect(route('admin.home'));
+        $this->get(route('admin.home'))->assertOk()->assertSee('Vue d’ensemble')->assertDontSee(route('customers.create'));
+        $this->get(route('admin.shops.index'))->assertOk()->assertSee($owner->shop->name);
 
         $this->post(route('admin.shops.payments.store', $owner->shop), ['paid_until' => today()->addMonth()->toDateString(), 'amount' => '49'])
             ->assertSessionHasNoErrors();
@@ -201,15 +218,6 @@ class SyncAndSubscriptionTest extends TestCase
         config(['kridi.admin_email' => null]);
         $this->seed(AdminSeeder::class);
         $this->assertSame(1, User::where('is_admin', true)->count());
-    }
-
-    public function test_make_admin_command(): void
-    {
-        $user = User::factory()->create(['email' => 'me@example.test']);
-
-        $this->artisan('kridi:make-admin', ['email' => 'me@example.test'])->assertSuccessful();
-        $this->assertTrue($user->fresh()->is_admin);
-        $this->artisan('kridi:make-admin', ['email' => 'nobody@example.test'])->assertFailed();
     }
 
     public function test_offline_notebook_page_and_installable_app_files(): void
@@ -237,5 +245,14 @@ class SyncAndSubscriptionTest extends TestCase
         $uuid = $this->actingAs($me)->getJson(route('sync.snapshot'))->json('customers.0.uuid');
         $this->assertNotNull($uuid);
         $this->assertSame($uuid, $customer->fresh()->uuid);
+    }
+
+    private function platformAdmin(): User
+    {
+        config(['kridi.admin_email' => 'boss@example.test']);
+        $admin = User::factory()->create(['email' => 'boss@example.test']);
+        $admin->forceFill(['is_admin' => true])->save();
+
+        return $admin;
     }
 }

@@ -12,22 +12,6 @@
     <textarea id="note" name="note" rows="2" maxlength="500"
         class="rounded-2xl border border-line bg-surface px-4 py-3 text-base text-ink outline-none transition-colors focus:border-accent">{{ old('note', $customer->note) }}</textarea>
     @error('note')
-        <p class="text-sm font-medium text-debt">{{ $message }}</p>
+        <p class="text-sm font-medium text-late">{{ $message }}</p>
     @enderror
 </div>
-
-<label class="flex cursor-pointer items-start gap-3 rounded-2xl border border-line p-3">
-    <input type="hidden" name="whatsapp_consent" value="0">
-    <input type="checkbox" name="whatsapp_consent" value="1" @checked(old('whatsapp_consent', $customer->hasConsent()))
-        class="mt-0.5 size-5 shrink-0 accent-[var(--accent)]">
-    <span class="flex flex-col">
-        <span class="font-medium">{{ __('Accepte les rappels WhatsApp') }}</span>
-        <span class="text-sm text-muted">
-            @if ($customer->hasConsent())
-                {{ __('Accord enregistré le :date.', ['date' => $customer->whatsapp_consent_at->translatedFormat('j M Y')]) }}
-            @else
-                {{ __('Cochez seulement si le client a dit oui. La date est enregistrée.') }}
-            @endif
-        </span>
-    </span>
-</label>

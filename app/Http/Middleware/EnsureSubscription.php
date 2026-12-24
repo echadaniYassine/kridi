@@ -22,7 +22,7 @@ class EnsureSubscription
     {
         $user = $request->user();
 
-        if (! $user || $user->is_admin || $user->shop->isActive() || $request->routeIs(...self::OPEN)) {
+        if (! $user || $user->isAdmin() || $user->shop->isActive() || $request->routeIs(...self::OPEN)) {
             return $next($request);
         }
 

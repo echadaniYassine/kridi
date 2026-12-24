@@ -42,7 +42,7 @@ class DatabaseSeeder extends Seeder
 
         foreach ($plan as [$user, $profile]) {
             $customer = Customer::factory()->for($shop)->create([
-                'whatsapp_consent_at' => fake()->optional(0.7)->dateTimeBetween('-3 months'),
+                'whatsapp_consent_at' => now()->subMonths(3),
                 'created_at' => now()->subMonthsNoOverflow(4),
             ]);
             $this->log($user, 'created', 'customer', $customer->id, ['customer' => $customer->name], $customer->created_at);

@@ -1,5 +1,5 @@
 @use('App\Enums\Role')
-<x-app-shell :title="__('Équipe')" active="team">
+<x-app-shell :title="__('Administration')" active="team">
     <header class="flex items-center gap-3">
         <a href="{{ route('settings.edit') }}" aria-label="{{ __('Retour aux réglages') }}"
             class="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface">
@@ -7,14 +7,15 @@
         </a>
         <div class="flex flex-col">
             <span class="eyebrow">{{ __('Réglages') }}</span>
-            <h1 class="text-3xl leading-tight">{{ __('Équipe') }}</h1>
+            <h1 class="text-3xl leading-tight">{{ __('Administration') }}</h1>
         </div>
     </header>
 
-    {{-- Members --}}
+    {{-- Every member, each with their own permissions --}}
     <section class="card overflow-hidden">
         @foreach ($members as $member)
-            <div class="flex items-center gap-3 border-b border-line px-4 py-3">
+            <div class="border-b border-line px-4 py-3">
+                <div class="flex items-center gap-3">
                 <a href="{{ route('team.members.show', $member) }}" class="group flex min-w-0 flex-1 items-center gap-3">
                     <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-chip text-sm font-bold">
                         {{ mb_strtoupper(mb_substr($member->name, 0, 2)) }}
@@ -37,11 +38,18 @@
                         @unless ($member->isDisabled()) data-confirm="{{ __('Retirer l’accès de ce caissier ? Son historique reste visible.') }}" @endunless>
                         @csrf
                         @method('PATCH')
-                        <button type="submit" class="min-h-11 rounded-full bg-chip px-3 text-xs font-bold {{ $member->isDisabled() ? 'text-muted' : 'text-pay' }}">
+                        <button type="submit" class="min-h-11 rounded-full bg-chip px-3 text-xs font-bold text-muted">
                             {{ $member->isDisabled() ? __('Accès retiré · rétablir') : Role::Cashier->label().' · '.__('retirer') }}
                         </button>
                     </form>
                 @endif
+                </div>
+                @unless ($member->isOwner())
+                    <details class="border-t border-line/60">
+                        <summary class="flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold text-accent">{{ __('Droits de :name', ['name' => $member->name]) }}</summary>
+                        <x-permissions-form :member="$member" :action="route('team.members.permissions', $member)" />
+                    </details>
+                @endunless
             </div>
         @endforeach
 
@@ -63,29 +71,6 @@
             </form>
         </details>
     </section>
-
-    {{-- What a cashier may do --}}
-    <form method="POST" action="{{ route('team.permissions') }}" class="card flex flex-col gap-1 p-4">
-        @csrf
-        @method('PUT')
-        <h2 class="mb-2 text-lg">{{ __('Ce que le caissier peut faire') }}</h2>
-        @foreach ($permissions as $item)
-            <label class="flex min-h-14 cursor-pointer items-center justify-between gap-3">
-                <span class="flex flex-col">
-                    <span class="font-bold">{{ $item['permission']->label() }}</span>
-                    <span class="text-sm text-muted">{{ $item['permission']->hint() }}</span>
-                </span>
-                <input type="checkbox" name="permissions[]" value="{{ $item['permission']->value }}" @checked($item['on'])
-                    class="peer sr-only" role="switch">
-                <span aria-hidden="true" class="flex h-7 w-12 shrink-0 items-center rounded-full bg-line p-1 transition-colors peer-checked:bg-accent peer-checked:[&>span]:translate-x-5 rtl:peer-checked:[&>span]:-translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-accent">
-                    <span class="size-5 rounded-full bg-white transition-transform"></span>
-                </span>
-            </label>
-        @endforeach
-        <button type="submit" class="mt-3 h-12 rounded-2xl border border-line font-bold transition-colors hover:border-accent">
-            {{ __('Enregistrer les droits') }}
-        </button>
-    </form>
 
     {{-- Activity log --}}
     <section class="flex flex-col">

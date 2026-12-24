@@ -50,7 +50,7 @@ class CreditRulesTest extends TestCase
     public function test_november_credit_is_due_on_december_5(): void
     {
         $this->assertSame('2026-12-05 23:59:59', CreditCycle::dueDate(CarbonImmutable::parse('2026-11-01'))->toDateTimeString());
-        $this->assertSame('2027-01-05 23:59:59', CreditCycle::blockDate(CarbonImmutable::parse('2026-11-01'))->toDateTimeString());
+        $this->assertSame('2027-02-03 23:59:59', CreditCycle::blockDate(CarbonImmutable::parse('2026-11-01'))->toDateTimeString());
     }
 
     public function test_status_moves_from_ok_to_due_to_late_to_blocked(): void
@@ -66,10 +66,16 @@ class CreditRulesTest extends TestCase
         $this->assertSame(1, $late->days_late);
         $this->assertFalse($late->blocked);
 
-        $blocked = $this->creditOf('2027-01-06 09:00');
+        // 49 and even 60 days late is still only late
+        foreach (['2027-01-23 09:00' => 49, '2027-02-03 22:00' => 60] as $day => $late) {
+            $state = $this->creditOf($day);
+            $this->assertSame(['late', $late, false], [$state->credit_status, $state->days_late, $state->blocked]);
+        }
+
+        $blocked = $this->creditOf('2027-02-04 09:00');
         $this->assertSame('blocked', $blocked->credit_status);
         $this->assertTrue($blocked->blocked);
-        $this->assertSame('Bloqué · 32 j de retard', CreditStatus::label($blocked));
+        $this->assertSame('Bloqué · 61 j de retard', CreditStatus::label($blocked));
     }
 
     public function test_payments_clear_the_oldest_month_first_and_remember_partial_payments(): void
@@ -98,14 +104,14 @@ class CreditRulesTest extends TestCase
     public function test_blocked_client_can_pay_but_not_take_credit(): void
     {
         $this->credit('300.00', '2026-10-10 10:00');
-        Carbon::setTestNow('2026-12-10 10:00');
+        Carbon::setTestNow('2027-01-10 10:00');
 
         $this->post(route('customers.transactions.store', $this->customer), [
-            'type' => 'credit', 'amount' => '50', 'date' => '2026-12-10',
+            'type' => 'credit', 'amount' => '50', 'date' => '2027-01-10',
         ])->assertSessionHasErrors('amount');
 
         $this->post(route('customers.transactions.store', $this->customer), [
-            'type' => 'payment', 'amount' => '100', 'date' => '2026-12-10',
+            'type' => 'payment', 'amount' => '100', 'date' => '2027-01-10',
         ])->assertSessionHasNoErrors();
 
         $this->get(route('customers.show', $this->customer))->assertSee('Crédit bloqué')->assertSee('Débloquer');
@@ -116,7 +122,7 @@ class CreditRulesTest extends TestCase
     {
         $this->credit('300.00', '2026-10-10 10:00');
         $this->payment('20.00', '2026-12-01 10:00');
-        Carbon::setTestNow('2026-12-10 10:00');
+        Carbon::setTestNow('2027-01-10 10:00');
         $credit = $this->customer->transactions()->where('type', 'credit')->sole();
         $payment = $this->customer->transactions()->where('type', 'payment')->sole();
 
@@ -150,21 +156,21 @@ class CreditRulesTest extends TestCase
     public function test_owner_can_unlock_until_the_end_of_the_month_and_it_is_logged(): void
     {
         $this->credit('300.00', '2026-10-10 10:00');
-        Carbon::setTestNow('2026-12-10 10:00');
+        Carbon::setTestNow('2027-01-10 10:00');
 
         $this->post(route('customers.unlock', $this->customer))->assertRedirect();
-        $this->assertSame('2026-12-31', $this->customer->fresh()->credit_unlocked_until->toDateString());
+        $this->assertSame('2027-01-31', $this->customer->fresh()->credit_unlocked_until->toDateString());
         $this->assertDatabaseHas('activity_logs', ['action' => 'unlocked', 'subject_id' => $this->customer->id]);
         $this->assertSame('a débloqué le crédit de Nadia Bennani', ActivityLog::latest('id')->first()->description());
 
         $this->post(route('customers.transactions.store', $this->customer), [
-            'type' => 'credit', 'amount' => '50', 'date' => '2026-12-10',
+            'type' => 'credit', 'amount' => '50', 'date' => '2027-01-10',
         ])->assertSessionHasNoErrors();
 
         // still late, so it stays in the reminders
-        $this->assertSame('late', $this->creditOf('2026-12-10 11:00')->credit_status);
-        // January: the unlock is over
-        $this->assertTrue($this->creditOf('2027-01-02 10:00')->blocked);
+        $this->assertSame('late', $this->creditOf('2027-01-10 11:00')->credit_status);
+        // February: the unlock is over
+        $this->assertTrue($this->creditOf('2027-02-02 10:00')->blocked);
     }
 
     public function test_cashier_cannot_unlock(): void

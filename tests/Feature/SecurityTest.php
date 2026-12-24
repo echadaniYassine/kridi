@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Providers\AppServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
-use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 class SecurityTest extends TestCase
@@ -61,24 +60,10 @@ class SecurityTest extends TestCase
         $this->assertFalse(Route::has('passkey.login'));
     }
 
-    public function test_owner_turns_on_two_step_login_and_then_needs_the_code(): void
+    public function test_two_step_login_is_gone(): void
     {
-        $user = User::factory()->create(['email' => 'owner@example.test']);
-
-        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])
-            ->post(route('two-factor.enable'))->assertRedirect();
-        $user->refresh();
-        $this->get(route('settings.edit'))->assertSee('Scannez ce code');
-
-        $code = (new Google2FA)->getCurrentOtp(decrypt($user->two_factor_secret));
-        $this->post(route('two-factor.confirm'), ['code' => $code])->assertSessionHasNoErrors();
-        $this->assertNotNull($user->fresh()->two_factor_confirmed_at);
-
-        auth()->logout();
-        $this->post(route('login'), ['email' => 'owner@example.test', 'password' => 'password'])
-            ->assertRedirect(route('two-factor.login'));
-        $this->assertGuest();
-        $this->get(route('two-factor.login'))->assertOk()->assertSee('code de secours');
+        $this->assertFalse(Route::has('two-factor.enable'));
+        $this->assertFalse(Route::has('two-factor.login'));
     }
 
     public function test_debug_is_forced_off_in_production(): void
