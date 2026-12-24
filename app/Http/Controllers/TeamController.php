@@ -65,6 +65,23 @@ class TeamController extends Controller
         return back()->with('status', __('Caissier ajouté. Donnez-lui son e-mail et son mot de passe.'));
     }
 
+    /** The member's profile: name and login e-mail. */
+    public function updateMember(Request $request, User $member): RedirectResponse
+    {
+        Gate::authorize('manage-team');
+        abort_unless($member->shop_id === $request->user()->shop_id, 404);
+        abort_if($member->isOwner(), 403);
+
+        // one error bag per member, so a mistake shows under that member only
+        $data = $request->validateWithBag('profile'.$member->id, [
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($member), Rule::notIn(array_filter([config('kridi.admin_email')]))],
+        ]);
+        $member->update($data);
+
+        return back()->with('status', __('Profil de :name enregistré.', ['name' => $member->name]));
+    }
+
     /** Switch a cashier off: they can't log in, but their past lines keep their name. */
     public function disableMember(Request $request, User $member): RedirectResponse
     {
@@ -96,7 +113,7 @@ class TeamController extends Controller
         abort_unless($member->shop_id === $request->user()->shop_id, 404);
         abort_if($member->isOwner(), 403);
 
-        $data = $request->validateWithBag('memberPassword', [
+        $data = $request->validateWithBag('password'.$member->id, [
             'password' => ['required', 'confirmed', Password::defaults()],
         ]);
 

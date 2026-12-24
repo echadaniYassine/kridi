@@ -41,6 +41,14 @@ class DashboardTest extends TestCase
             ->assertSee('30 derniers jours');
     }
 
+    public function test_a_new_cashier_sees_the_charts(): void
+    {
+        $owner = User::factory()->create();
+        $cashier = User::factory()->cashier()->for($owner->shop)->create();
+
+        $this->actingAs($cashier)->get(route('dashboard'))->assertOk()->assertSee('data-area-chart', false);
+    }
+
     public function test_cashier_without_reports_sees_only_their_own_recent_work(): void
     {
         $owner = User::factory()->create();
@@ -48,6 +56,7 @@ class DashboardTest extends TestCase
         $customer = Customer::factory()->for($owner->shop)->create(['name' => 'Nadia B.']);
         Transaction::factory()->for($customer)->credit('750.00')->create(['created_by' => $owner->id]);
         Transaction::factory()->for($customer)->credit('120.00')->create(['created_by' => $cashier->id]);
+        $cashier->forceFill(['permissions' => ['view_reports' => false]])->save();
 
         $this->actingAs($cashier)->get(route('dashboard'))
             ->assertOk()
@@ -58,7 +67,7 @@ class DashboardTest extends TestCase
             ->assertDontSee('Taux de recouvrement')
             ->assertDontSee('data-area-chart', false);
 
-        $owner->shop->forceFill(['cashier_permissions' => ['view_reports' => true]])->save();
+        $cashier->forceFill(['permissions' => ['view_reports' => true]])->save();
 
         $this->actingAs($cashier->fresh())->get(route('dashboard'))
             ->assertOk()

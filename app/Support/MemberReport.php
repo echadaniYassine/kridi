@@ -79,21 +79,7 @@ class MemberReport
     /** One point per day for the chart. */
     public function series(): Collection
     {
-        $rows = $this->transactions()
-            ->selectRaw('DATE(occurred_at) as day, type, SUM(amount) as total')
-            ->groupBy('day', 'type')
-            ->toBase()
-            ->get();
-
-        return collect(range(0, $this->range - 1))->map(function (int $offset) use ($rows) {
-            $date = $this->from->copy()->addDays($offset);
-            $key = $date->toDateString();
-            $pick = fn (TransactionType $type) => (float) ($rows->first(
-                fn ($row) => $row->day === $key && $row->type === $type->value
-            )?->total ?? 0);
-
-            return ['date' => $date, 'credit' => $pick(TransactionType::Credit), 'payment' => $pick(TransactionType::Payment)];
-        });
+        return DailySeries::of($this->transactions(), $this->from, $this->range);
     }
 
     /** "rapport-amine-30j-2026-12-23" */

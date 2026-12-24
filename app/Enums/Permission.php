@@ -41,14 +41,14 @@ enum Permission: string
         return collect(self::cases())->mapWithKeys(fn (self $p) => [$p->value => in_array($p->value, $ticked, true)])->all();
     }
 
-    /** Safe defaults for a new cashier: can sell on credit and take money, nothing else. */
+    /** A new cashier can sell on credit, take money and see the charts; editing stays with the owner. */
     public static function cashierDefaults(): array
     {
         return [
             self::AddCredit->value => true,
             self::TakePayment->value => true,
             self::EditDelete->value => false,
-            self::ViewReports->value => false,
+            self::ViewReports->value => true,
         ];
     }
 }

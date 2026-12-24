@@ -14,27 +14,27 @@
 
     $link = fn (string $route, string $label) => ['route' => $route, 'label' => $label];
 
-    // Computer: links in groups in a sidebar. Phone: the main ones as tabs at the bottom.
+    // Computer: links in a sidebar. Phone: the main ones as tabs at the bottom.
     if (auth()->user()->isAdmin()) {
         // the platform admin runs the business, not a shop: their own menu
         $groups = [
-            __('Plateforme') => [
+            [
                 'dashboard' => $link('admin.home', __('Vue d’ensemble')),
                 'shops' => $link('admin.shops.index', __('Magasins')),
                 'users' => $link('admin.users.index', __('Utilisateurs')),
             ],
-            __('Compte') => ['settings' => $link('settings.edit', __('Réglages'))],
+            ['settings' => $link('settings.edit', __('Réglages'))],
         ];
         $tabs = array_merge(...array_values($groups));
     } else {
         $groups = [
-            __('Carnet') => [
+            [
                 'dashboard' => $link('dashboard', __('Accueil')),
                 'customers' => $link('customers.index', __('Clients')),
                 'new' => $link('customers.create', __('Nouveau client')),
                 'reminders' => $link('reminders.index', __('Relances')),
             ],
-            __('Gestion') => array_filter([
+            array_filter([
                 'team' => auth()->user()->can('manage-team') ? $link('team.index', __('Administration')) : null,
                 'settings' => $link('settings.edit', __('Réglages')),
             ]),
@@ -67,10 +67,9 @@
             </span>
         </div>
 
-        <nav aria-label="{{ __('Navigation principale') }}" class="flex flex-col gap-5 overflow-y-auto px-1">
-            @foreach ($groups as $group => $links)
-                <div class="flex flex-col gap-1">
-                    <span class="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">{{ $group }}</span>
+        <nav aria-label="{{ __('Navigation principale') }}" class="flex flex-col gap-3 overflow-y-auto px-1">
+            @foreach ($groups as $links)
+                <div class="flex flex-col gap-1 border-line not-first:border-t not-first:pt-3">
                     @foreach ($links as $key => $item)
                         <a href="{{ route($item['route']) }}" @if ($active === $key) aria-current="page" @endif class="nav-link">
                             <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icons[$key] }}"/></svg>

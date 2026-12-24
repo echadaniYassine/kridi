@@ -6,10 +6,10 @@ use App\Enums\TransactionType;
 use App\Models\Customer;
 use App\Models\Transaction;
 use App\Support\CreditStatus;
+use App\Support\DailySeries;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -94,7 +94,7 @@ class DashboardController extends Controller
             ],
             'period' => $inRange,
             'recovery' => $inRange['credit'] > 0 ? round($inRange['payment'] / $inRange['credit'] * 100) : null,
-            'series' => $this->series($rangeStart, $range),
+            'series' => DailySeries::of(Transaction::query(), $rangeStart, $range),
             'topDebtors' => $topDebtors,
             'recent' => $recent,
         ]);
@@ -120,30 +120,5 @@ class DashboardController extends Controller
     private function delta(float $now, float $before): ?float
     {
         return $before > 0 ? round(($now - $before) / $before * 100, 1) : null;
-    }
-
-    /** One point per day: credit and payment totals. */
-    private function series(Carbon $from, int $days): Collection
-    {
-        $rows = Transaction::query()
-            ->where('occurred_at', '>=', $from)
-            ->selectRaw('DATE(occurred_at) as day, type, SUM(amount) as total')
-            ->groupBy('day', 'type')
-            ->toBase()
-            ->get();
-
-        return collect(range(0, $days - 1))->map(function (int $offset) use ($from, $rows) {
-            $date = $from->copy()->addDays($offset);
-            $key = $date->toDateString();
-            $pick = fn (TransactionType $type) => (float) ($rows->first(
-                fn ($row) => $row->day === $key && $row->type === $type->value
-            )?->total ?? 0);
-
-            return [
-                'date' => $date,
-                'credit' => $pick(TransactionType::Credit),
-                'payment' => $pick(TransactionType::Payment),
-            ];
-        });
     }
 }

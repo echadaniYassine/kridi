@@ -160,4 +160,22 @@ class TeamPermissionsTest extends TestCase
 
         $this->actingAs($this->owner)->get(route('team.index'))->assertDontSee('Client Voisin');
     }
+
+    public function test_owner_edits_a_members_profile_from_administration(): void
+    {
+        config(['kridi.admin_email' => 'boss@example.test']);
+
+        $this->actingAs($this->owner)->patch(route('team.members.update', $this->cashier), ['name' => 'Amine B.', 'email' => 'amine@example.test'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(['Amine B.', 'amine@example.test'], [$this->cashier->fresh()->name, $this->cashier->fresh()->email]);
+
+        // the admin address can't be taken, and another shop's member is out of reach
+        $this->patch(route('team.members.update', $this->cashier), ['name' => 'X', 'email' => 'boss@example.test'])
+            ->assertSessionHasErrorsIn('profile'.$this->cashier->id, ['email']);
+        $stranger = User::factory()->cashier()->create();
+        $this->patch(route('team.members.update', $stranger), ['name' => 'X', 'email' => 'x@example.test'])->assertNotFound();
+
+        $this->actingAs($this->cashier->fresh())->patch(route('team.members.update', $this->cashier), ['name' => 'Y', 'email' => 'y@example.test'])
+            ->assertForbidden();
+    }
 }

@@ -149,19 +149,4 @@
             @endif
         @endif
     </section>
-
-    {{-- Cashier forgot the password: the owner sets a new one and gives it in person --}}
-    @unless ($member->isOwner())
-        <details class="card rounded-xl">
-            <summary class="cursor-pointer px-5 py-4 font-semibold">{{ __('Nouveau mot de passe pour :name', ['name' => $member->name]) }}</summary>
-            <form method="POST" action="{{ route('team.members.password', $member) }}" class="flex flex-col gap-3 border-t border-line px-5 py-4 lg:max-w-md">
-                @csrf
-                @method('PATCH')
-                <x-input name="password" type="password" bag="memberPassword" :label="__('Nouveau mot de passe')" autocomplete="new-password" required />
-                <x-input name="password_confirmation" type="password" bag="memberPassword" :label="__('Confirmer le mot de passe')" autocomplete="new-password" required />
-                <p class="text-xs text-muted">{{ __('Ses autres sessions sont fermées : il devra se reconnecter avec ce mot de passe.') }}</p>
-                <button type="submit" class="h-11 rounded-xl border border-line font-semibold transition-colors hover:border-accent">{{ __('Changer le mot de passe') }}</button>
-            </form>
-        </details>
-    @endunless
 </x-app-shell>

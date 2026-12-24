@@ -22,6 +22,27 @@
         @endforeach
     </div>
 
+    <div class="flex flex-col gap-4 lg:grid lg:grid-cols-3">
+        <x-charts.area :series="$series" :range="$range" :ranges="[7, 30, 90]" :period="$period" range-route="admin.home" class="rounded-xl lg:col-span-2" />
+
+        <section class="card flex flex-col rounded-xl">
+            <header class="border-b border-line px-5 py-4">
+                <h2 class="font-sans text-base font-semibold">{{ __('Magasins les plus actifs') }}</h2>
+                <p class="text-sm text-muted">{{ __('Crédits accordés') }} · {{ __(':days derniers jours', ['days' => $range]) }}</p>
+            </header>
+            <ul class="flex flex-col gap-4 px-5 py-4">
+                @forelse ($busiest as $row)
+                    <li class="flex flex-col gap-1.5">
+                        <span class="flex justify-between gap-3 text-sm"><span class="truncate font-medium">{{ $row['name'] }}</span><b class="shrink-0 font-semibold tabular-nums" dir="ltr">{{ Money::format($row['total']) }}</b></span>
+                        <span class="h-1.5 overflow-hidden rounded-full bg-chip"><span class="block h-full rounded-full bg-debt" style="width: {{ round($row['total'] / max(1, $busiest->first()['total']) * 100, 1) }}%"></span></span>
+                    </li>
+                @empty
+                    <li class="py-6 text-center text-sm text-muted">{{ __('Aucune opération pour le moment.') }}</li>
+                @endforelse
+            </ul>
+        </section>
+    </div>
+
     <div class="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start">
         <section class="card flex flex-col rounded-xl">
             <h2 class="border-b border-line px-5 py-4 font-sans text-base font-semibold">{{ __('Finissent sous 7 j') }}</h2>

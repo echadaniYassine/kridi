@@ -90,7 +90,7 @@ class TeamMemberReportTest extends TestCase
         $cashier = User::factory()->cashier()->for($owner->shop)->create();
         DB::table('sessions')->insert(['id' => 'abc', 'user_id' => $cashier->id, 'payload' => '', 'last_activity' => time()]);
 
-        $this->actingAs($owner)->get(route('team.members.show', $cashier))->assertSee('Nouveau mot de passe pour');
+        $this->actingAs($owner)->get(route('team.index'))->assertSee('Nouveau mot de passe')->assertSee(route('team.members.password', $cashier));
 
         $this->patch(route('team.members.password', $cashier), [
             'password' => 'Nouveau-Pass-2027', 'password_confirmation' => 'Nouveau-Pass-2027',

@@ -528,5 +528,15 @@
     "Aucun paiement.": "لا يوجد أي أداء.",
     "Dernières connexions": "آخر الاتصالات",
     "Droits de :name": "صلاحيات :name",
-    "Membres, droits et journal d’activité": "الأعضاء والصلاحيات وسجل النشاط"
+    "Membres, droits et journal d’activité": "الأعضاء والصلاحيات وسجل النشاط",
+    "Magasins les plus actifs": "المحلات الأكثر نشاطًا",
+    "Profil de :name enregistré.": "تم حفظ ملف :name.",
+    "Profil, droits et accès de chaque membre": "ملف وصلاحيات ودخول كل عضو",
+    "Activité et rapports": "النشاط والتقارير",
+    "Modifier mon profil et mon mot de passe": "تعديل ملفي وكلمة المرور",
+    "Profil": "الملف الشخصي",
+    "Enregistrer le profil": "حفظ الملف",
+    "Accès": "الدخول",
+    "Rétablir l’accès": "إعادة الدخول",
+    "Retirer l’accès": "سحب الدخول"
 }

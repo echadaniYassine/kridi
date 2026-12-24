@@ -6,7 +6,7 @@
         id="{{ $bag }}-{{ $name }}"
         name="{{ $name }}"
         type="{{ $type }}"
-        @if ($type !== 'password') value="{{ old($name, $value) }}" @endif
+        @if ($type !== 'password') value="{{ $bag === 'default' || $errors->getBag($bag)->any() ? old($name, $value) : $value }}" @endif
         @error($name, $bag) aria-invalid="true" aria-describedby="{{ $bag }}-{{ $name }}-error" @enderror
         {{ $attributes->merge(['class' => 'h-12 rounded-2xl border border-line bg-surface px-4 text-base text-ink outline-none transition-colors focus:border-accent']) }}
     >

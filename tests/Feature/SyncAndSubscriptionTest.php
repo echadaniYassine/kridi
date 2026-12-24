@@ -193,7 +193,7 @@ class SyncAndSubscriptionTest extends TestCase
         $owner->forceFill(['is_admin' => false])->save();
 
         $this->actingAs($admin)->get(route('dashboard'))->assertRedirect(route('admin.home'));
-        $this->get(route('admin.home'))->assertOk()->assertSee('Vue d’ensemble')->assertDontSee(route('customers.create'));
+        $this->get(route('admin.home'))->assertOk()->assertSee('Vue d’ensemble')->assertSee('data-area-chart', false)->assertDontSee(route('customers.create'));
         $this->get(route('admin.shops.index'))->assertOk()->assertSee($owner->shop->name);
 
         $this->post(route('admin.shops.payments.store', $owner->shop), ['paid_until' => today()->addMonth()->toDateString(), 'amount' => '49'])
