@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\Shop;
 use App\Models\Transaction;
 use App\Models\User;
+use Database\Seeders\AdminSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -182,6 +183,24 @@ class SyncAndSubscriptionTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertSame(today()->addMonth()->toDateString(), $owner->shop->fresh()->paid_until->toDateString());
         $this->assertDatabaseHas('subscription_payments', ['shop_id' => $owner->shop_id, 'amount' => '49.00', 'recorded_by' => $admin->id]);
+    }
+
+    public function test_admin_seeder_uses_the_env_account_and_can_run_twice(): void
+    {
+        config(['kridi.admin_email' => 'boss@example.test', 'kridi.admin_password' => 'Secret12345']);
+
+        $this->seed(AdminSeeder::class);
+        $this->seed(AdminSeeder::class);
+
+        $admin = User::where('email', 'boss@example.test')->sole();
+        $this->assertTrue($admin->is_admin);
+        $this->assertTrue($admin->shop->isActive());
+        $this->post(route('login'), ['email' => 'boss@example.test', 'password' => 'Secret12345'])->assertRedirect();
+        $this->assertAuthenticatedAs($admin);
+
+        config(['kridi.admin_email' => null]);
+        $this->seed(AdminSeeder::class);
+        $this->assertSame(1, User::where('is_admin', true)->count());
     }
 
     public function test_make_admin_command(): void

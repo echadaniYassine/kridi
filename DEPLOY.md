@@ -41,9 +41,14 @@ After logging in, open `/admin/users`: your own line must show your real IP addr
 
 ## 4. Make yourself admin
 
+Add `ADMIN_EMAIL` and `ADMIN_PASSWORD` to the production `.env` (a new, strong password, not the one from your computer), then:
+
 ```sh
-php artisan kridi:make-admin your@email
+php artisan config:cache
+php artisan db:seed --class=AdminSeeder --force
 ```
+
+(Or, for an account that already exists: `php artisan kridi:make-admin your@email`.)
 
 Log in, turn on two-step login in Réglages, then open `/admin/shops`.
 

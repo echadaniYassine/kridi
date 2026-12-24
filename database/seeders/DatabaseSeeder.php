@@ -72,6 +72,8 @@ class DatabaseSeeder extends Seeder
 
         // model events are off while seeding: build the receipts of the paid months now
         $this->command?->callSilent('kridi:receipts');
+
+        $this->call(AdminSeeder::class);
     }
 
     private function operation(User $user, Customer $customer, string $type, float $amount, $at): void
