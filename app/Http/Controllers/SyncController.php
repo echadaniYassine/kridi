@@ -12,6 +12,7 @@ use App\Support\Phone;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -28,36 +29,70 @@ class SyncController extends Controller
 {
     public const MAX_ITEMS = 200;
 
+    /** The newest operations kept on the phone, so a client's history shows without internet. */
+    private const HISTORY = 3000;
+
     public function snapshot(Request $request): JsonResponse
     {
         $user = $request->user();
-        // rows added with model events off (imports, seeders) get their sync id now
-        Customer::query()->whereNull('uuid')->pluck('id')
-            ->each(fn (int $id) => Customer::query()->whereKey($id)->update(['uuid' => (string) Str::uuid7()]));
-        $customers = CreditStatus::apply(Customer::query()->withBalance()->with('shop')->orderBy('name')->get());
+        $shop = $user->shop;
+        $active = $user->is_admin || $shop->isActive();
 
-        return response()->json([
+        $base = [
             'generated_at' => now()->toIso8601String(),
+            'now' => now()->getTimestampMs(), // the phone's clock can't be moved back to stay "paid"
             'locale' => app()->getLocale(), // status labels are in this language
             'csrf' => csrf_token(),
+            'user' => ['name' => $user->name],
             'shop' => [
-                'name' => $user->shop->name,
-                'active' => $user->shop->isActive(),
-                'paid_until' => $user->shop->paid_until?->toDateString(),
+                'name' => $shop->name,
+                'active' => $active,
+                'paid_until' => $user->is_admin ? null : $shop->paid_until?->toDateString(),
             ],
             'can' => [
                 'credit' => $user->can('create', [Transaction::class, TransactionType::Credit]),
                 'payment' => $user->can('create', [Transaction::class, TransactionType::Payment]),
+                'reports' => $user->can('view-reports'),
             ],
+        ];
+        if (! $active) {
+            return response()->json($base + ['customers' => [], 'totals' => null])->header('Cache-Control', 'no-store');
+        }
+
+        // rows added with model events off (imports, seeders) get their sync id now
+        foreach ([Customer::class, Transaction::class] as $model) {
+            $model::query()->whereNull('uuid')->pluck('id')
+                ->each(fn (int $id) => $model::query()->whereKey($id)->update(['uuid' => (string) Str::uuid7()]));
+        }
+        $customers = CreditStatus::apply(Customer::query()->withBalance()->with('shop')->orderBy('name')->get());
+        $history = Transaction::query()->with('creator')->latest('occurred_at')->latest('id')->limit(self::HISTORY)->get()
+            ->groupBy('customer_id');
+
+        return response()->json($base + [
+            'totals' => $base['can']['reports'] ? [
+                'payment_month' => number_format((float) Transaction::query()->where('type', TransactionType::Payment)
+                    ->where('occurred_at', '>=', now()->startOfMonth())->sum('amount'), 2, '.', ''),
+            ] : null,
             'customers' => $customers->map(fn (Customer $c) => [
                 'id' => $c->id,
                 'uuid' => $c->uuid,
                 'name' => $c->name,
                 'phone' => $c->phone_display,
+                'address' => $c->address,
+                'note' => $c->note,
                 'balance' => number_format((float) $c->balance, 2, '.', ''), // display only; the server keeps decimals
                 'status' => $c->credit_status,
                 'blocked' => (bool) $c->blocked,
                 'label' => CreditStatus::label($c),
+                'operations' => $history->get($c->id, collect())->map(fn (Transaction $t) => [
+                    'uuid' => $t->uuid,
+                    'type' => $t->type->value,
+                    'amount' => (string) $t->amount,
+                    'at' => $t->occurred_at->toIso8601String(),
+                    'note' => $t->note,
+                    'mine' => $t->created_by === $user->id,
+                    'by' => $t->creator?->name,
+                ])->values(),
             ])->values(),
         ])->header('Cache-Control', 'no-store');
     }
@@ -92,8 +127,11 @@ class SyncController extends Controller
         if ($existing = Customer::query()->where('uuid', $uuid)->first()) {
             return ['uuid' => $uuid, 'status' => 'duplicate', 'id' => $existing->id];
         }
-        if (! $request->user()->shop->isActive()) {
-            return ['uuid' => $uuid, 'status' => 'rejected', 'reason' => __('Abonnement terminé : renouvelez pour ajouter des clients.')];
+        $day = Validator::make($item, ['date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today']])->passes() && ! empty($item['date'])
+            ? Carbon::createFromFormat('Y-m-d', $item['date'])->startOfDay()
+            : today();
+        if (! $request->user()->is_admin && ! $request->user()->shop->allows($day)) {
+            return ['uuid' => $uuid, 'status' => 'rejected', 'reason' => __('Abonnement terminé : contactez le vendeur de Kridi pour le renouveler.')];
         }
 
         $clean = fn ($v) => trim((string) preg_replace('/\s+/u', ' ', (string) $v));
@@ -102,14 +140,17 @@ class SyncController extends Controller
             'last_name' => $clean($item['last_name'] ?? ''),
             'phone' => Phone::normalize($item['phone'] ?? null),
             'address' => $clean($item['address'] ?? '') ?: null,
+            'note' => $clean($item['note'] ?? '') ?: null,
+            'whatsapp_consent' => (bool) ($item['whatsapp_consent'] ?? false),
         ];
         $validator = Validator::make($fields, CustomerRequest::rulesFor($request->user()->shop_id));
         if ($validator->fails()) {
             return ['uuid' => $uuid, 'status' => 'rejected', 'reason' => $validator->errors()->first()];
         }
 
-        $customer = new Customer($fields);
+        $customer = new Customer(Arr::except($fields, ['whatsapp_consent']));
         $customer->uuid = $uuid;
+        $customer->whatsapp_consent_at = $fields['whatsapp_consent'] ? now() : null;
         $customer->save();
 
         return ['uuid' => $uuid, 'status' => 'ok', 'id' => $customer->id];

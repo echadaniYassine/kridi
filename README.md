@@ -20,8 +20,9 @@ Demo login: `demo@kridi.test` / `password` (owner). Assistants: `caissier@kridi.
 - Monthly receipt PDF made automatically when a month is fully paid, with the due date, the payment date and the days late
 - PDFs in the app language, with a button for the other language
 - Team: owner and cashiers with permissions, activity log, per-member report
-- Offline notebook (installable web app): add credit, payments and clients without internet; sent automatically when the connection returns
-- Subscription paid in cash: 30-day trial, then the admin page sets the "paid until" date; after it, credit is paused but payments still work
+- Works without internet (installable web app): home, clients, history, new client, credit and payment, with the same menu; everything is sent automatically when the connection returns
+- Subscription paid in cash: 30-day trial, then the admin sets the "paid until" date; an unpaid or stopped shop is locked, online and offline (nothing is deleted)
+- Platform admin: shops, payments, stop/reactivate, and each account's last connection, IP address and browser
 - WhatsApp reminders, statement link and PDF, dark and light theme
 
 ## Stack

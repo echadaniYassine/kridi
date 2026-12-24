@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Enums\Permission;
 use App\Models\User;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -27,6 +28,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // behind a host's proxy, the visitor's real IP is in X-Forwarded-For: trust only the proxies listed in .env
+        if ($proxies = config('kridi.trusted_proxies')) {
+            TrustProxies::at($proxies);
+        }
+
         // Production safety: never show stack traces (they leak paths, queries and secrets)
         if ($this->app->isProduction()) {
             if (config('app.debug')) {

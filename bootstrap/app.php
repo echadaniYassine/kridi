@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Middleware\EnsureSubscription;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ThrottleAccountForms;
+use App\Http\Middleware\TrackConnection;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
             ThrottleAccountForms::class,
             SetLocale::class,
             EnsureUserIsActive::class,
+            TrackConnection::class,
+            EnsureSubscription::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -73,7 +73,7 @@ class SyncAndSubscriptionTest extends TestCase
         $this->postJson(route('sync.push'), ['operations' => [['uuid' => 'not-a-uuid']]])->assertUnprocessable();
     }
 
-    public function test_after_the_subscription_ends_the_shop_can_still_view_and_take_payments_but_not_add_credit(): void
+    public function test_an_unpaid_shop_is_stopped_completely_until_the_admin_records_a_payment(): void
     {
         $me = User::factory()->create();
         $customer = Customer::factory()->for($me->shop)->create();
@@ -81,17 +81,76 @@ class SyncAndSubscriptionTest extends TestCase
         $me->shop->forceFill(['paid_until' => today()->subDay()])->save();
         $this->actingAs($me);
 
-        $this->get(route('dashboard'))->assertSee('Abonnement terminé le');
-        $this->get(route('customers.show', $customer))->assertOk();
-
-        $this->post(route('customers.transactions.store', $customer), ['type' => 'credit', 'amount' => '10', 'date' => now()->toDateString()])
-            ->assertSessionHasErrors('amount');
+        foreach ([route('dashboard'), route('customers.show', $customer), route('settings.edit'), route('customers.statement.pdf', $customer)] as $url) {
+            $this->get($url)->assertRedirect(route('subscription.ended'));
+        }
         $this->post(route('customers.transactions.store', $customer), ['type' => 'payment', 'amount' => '40', 'date' => now()->toDateString()])
-            ->assertSessionHasNoErrors();
-        $this->post(route('customers.store'), ['first_name' => 'A', 'last_name' => 'B', 'phone' => '0612121212'])
-            ->assertSessionHasErrors('first_name');
+            ->assertRedirect(route('subscription.ended'));
+        $this->get(route('subscription.ended'))->assertOk()->assertSee('Abonnement terminé');
+        $this->getJson(route('sync.snapshot'))->assertOk()->assertJsonPath('shop.active', false)->assertJsonCount(0, 'customers');
+        $this->assertSame('100.00', $customer->balance());
 
-        $this->assertSame('60.00', $customer->balance());
+        $me->shop->forceFill(['paid_until' => today()->addMonth()])->save();
+        $this->actingAs($me->fresh())->get(route('dashboard'))->assertOk();
+        $this->get(route('subscription.ended'))->assertRedirect(route('dashboard'));
+    }
+
+    public function test_work_done_offline_while_paid_is_kept_but_nothing_dated_after_the_end(): void
+    {
+        $me = User::factory()->create();
+        $customer = Customer::factory()->for($me->shop)->create();
+        $me->shop->forceFill(['paid_until' => today()->subDays(2)])->save();
+        $op = fn (int $daysAgo) => ['uuid' => (string) Str::uuid7(), 'customer_uuid' => $customer->uuid, 'type' => 'credit', 'amount' => '10', 'date' => today()->subDays($daysAgo)->toDateString()];
+
+        $results = $this->actingAs($me)->postJson(route('sync.push'), ['operations' => [$op(3), $op(2), $op(0)]])->assertOk()->json('results');
+
+        $this->assertSame(['ok', 'ok', 'rejected'], collect($results)->pluck('status')->all());
+        $this->assertSame('20.00', $customer->balance());
+    }
+
+    public function test_snapshot_carries_the_history_and_a_new_offline_client_keeps_note_and_consent(): void
+    {
+        $me = User::factory()->create();
+        $customer = Customer::factory()->for($me->shop)->create();
+        Transaction::factory()->for($customer)->credit('30.00')->create(['created_by' => $me->id, 'note' => 'Lait']);
+
+        $this->actingAs($me)->getJson(route('sync.snapshot'))
+            ->assertJsonPath('customers.0.operations.0.note', 'Lait')
+            ->assertJsonPath('customers.0.operations.0.mine', true)
+            ->assertJsonStructure(['now', 'totals' => ['payment_month']]);
+
+        $this->postJson(route('sync.push'), ['customers' => [['uuid' => (string) Str::uuid7(), 'first_name' => 'Sara', 'last_name' => 'Idrissi', 'phone' => '0655443322', 'note' => 'Voisine', 'whatsapp_consent' => true]]])
+            ->assertJsonPath('results.0.status', 'ok');
+        $new = Customer::where('first_name', 'Sara')->sole();
+        $this->assertSame('Voisine', $new->note);
+        $this->assertNotNull($new->whatsapp_consent_at);
+    }
+
+    public function test_admin_sees_last_connection_ip_and_browser_and_can_stop_an_account_or_a_shop(): void
+    {
+        $owner = User::factory()->create(['email' => 'shop@example.test']);
+        $this->actingAs($owner)->withServerVariables(['REMOTE_ADDR' => '41.92.10.5'])
+            ->withHeader('User-Agent', 'Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile Safari/537.36')->get(route('dashboard'))->assertOk();
+        $this->assertDatabaseHas('user_connections', ['user_id' => $owner->id, 'ip' => '41.92.10.5']);
+        $this->get(route('admin.users.index'))->assertNotFound();
+
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_admin' => true, 'two_factor_secret' => encrypt('x'), 'two_factor_confirmed_at' => now()])->save();
+        $this->flushSession();
+        $this->actingAs($admin);
+        $this->get(route('admin.users.index'))->assertOk();
+        $this->assertSame(['41.92.10.5', 'Chrome · Android'], [$owner->connections()->first()->ip, $owner->connections()->first()->device()]);
+        $this->get(route('admin.users.index'))->assertSee('shop@example.test')->assertSee('41.92.10.5')->assertSee('Chrome · Android');
+        $this->get(route('admin.users.show', $owner))->assertOk()->assertSee('41.92.10.5');
+
+        $this->patch(route('admin.shops.suspension', $owner->shop), ['suspended' => 1])->assertSessionHasNoErrors();
+        $this->assertFalse($owner->shop->fresh()->isActive());
+        $this->actingAs($owner->fresh())->get(route('dashboard'))->assertRedirect(route('subscription.ended'));
+
+        $this->actingAs($admin)->patch(route('admin.shops.suspension', $owner->shop), ['suspended' => 0]);
+        $this->patch(route('admin.users.access', $owner), ['disabled' => 1])->assertSessionHasNoErrors();
+        $this->actingAs($owner->fresh())->get(route('dashboard'))->assertRedirect(route('login'));
+        $this->actingAs($admin)->delete(route('admin.users.logout', $admin))->assertForbidden();
     }
 
     public function test_new_shop_gets_a_trial_and_a_reminder_in_the_last_week(): void

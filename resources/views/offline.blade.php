@@ -1,121 +1,93 @@
-{{-- Offline notebook: works from this browser's copy of the clients when there is no internet. Filled by resources/js/offline.js --}}
-<x-layouts.app :title="__('Carnet hors ligne')">
-    @php
-        $i18n = [
-        'online' => __('En ligne'),
-        'offline' => __('Hors ligne'),
-        'updated' => __('Liste du :time'),
-        'never_synced' => __('Ouvrez Kridi une fois avec internet pour avoir la liste des clients ici.'),
-        'all_sent' => __('Tout est envoyé.'),
-        'sending' => __('Envoi en cours…'),
-        'pending' => __(':count à envoyer'),
-        'not_sent' => __('pas encore envoyé'),
-        'new_client_pending' => __('Nouveau client'),
+{{--
+  The app without internet. The service worker shows this page at whatever address the user
+  opens (/dashboard, /customers, /customers/12 …) and resources/js/offline.js fills the matching
+  screen from the copy of the shop's data kept in this browser. Same menu, same forms.
+--}}
+@use('App\Models\Customer')
+@use('App\Models\Transaction')
+
+@php
+    $i18n = [
+        'dh' => __('DH'),
+        'dashboard' => __('Tableau de bord'),
+        'clients' => __('Clients'),
+        'reminders' => __('Relances'),
+        'total' => __('Total à recevoir'),
+        'collected' => __('Encaissé ce mois'),
+        'recent' => __('Activité récente'),
+        'no_operations' => __('Aucune opération pour le moment.'),
+        'new_client' => __('Nouveau client'),
+        'search' => __('Nom ou téléphone'),
+        'all' => __('Tous'),
+        'late' => __('En retard'),
+        'blocked_filter' => __('Bloqués'),
         'no_match' => __('Aucun client trouvé.'),
+        'settled' => __('soldé'),
+        'owes' => __('Doit actuellement'),
+        'balance' => __('Solde'),
         'credit' => __('Crédit'),
         'payment' => __('Paiement'),
-        'dh' => __('DH'),
+        'history' => __('Historique'),
+        'blocked' => __('Crédit bloqué'),
+        'blocked_text' => __('Un mois reste impayé après la marge du mois suivant. Ce client peut seulement payer.'),
+        'not_sent' => __('pas encore envoyé'),
+        'you' => __('vous'),
+        'by' => __('par :name'),
+        'new_operation' => __('Nouvelle opération'),
+        'save' => __('Enregistrer'),
+        'whatsapp' => __('Rappel WhatsApp'),
+        'no_late' => __('Personne n’est en retard.'),
+        'needs_net' => __('Cette page a besoin d’internet. Les clients, les crédits et les paiements marchent sans.'),
+        'never_synced' => __('Ouvrez Kridi une fois avec internet pour avoir la liste des clients ici.'),
         'amount_required' => __('Saisissez un montant.'),
-        'no_advance' => __('Pas d’avance : le paiement ne peut pas dépasser :max DH.'),
+        'no_advance' => __('Le client doit :balance DH : le paiement ne peut pas dépasser ce montant. Pour un paiement plus grand, ajoutez d’abord le crédit.'),
+        'no_credit' => __('Client bloqué : il doit d’abord payer ses anciens mois.'),
+        'not_allowed' => __('Action non autorisée.'),
         'name_required' => __('Prénom et nom sont obligatoires.'),
         'phone_invalid' => __('Numéro de téléphone invalide.'),
-        ];
-    @endphp
+        'client_missing' => __('Client introuvable.'),
+        'locked' => __('Abonnement terminé'),
+        'clock' => __('La date du téléphone a reculé. Connectez-vous à internet pour continuer.'),
+    ];
+@endphp
+
+<x-app-shell :title="__('Kridi')" active="dashboard" wide :offline="true">
     <script type="application/json" id="offline-i18n">{!! json_encode($i18n, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) !!}</script>
 
-    <div id="offline-app" class="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-5 pt-5 pb-10 lg:max-w-2xl lg:pt-8">
+    <div id="offline-app" class="flex flex-col gap-4"></div>
+
+    <template id="screen-operation">
         <header class="flex items-center gap-3">
-            <a href="{{ route('dashboard') }}" aria-label="{{ __('Accueil') }}" class="flex size-10 items-center justify-center rounded-xl border border-line">
-                <svg class="size-5 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            <a data-back aria-label="{{ __('Annuler') }}" class="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface">
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
             </a>
-            <h1 class="flex-1 font-sans text-xl font-semibold tracking-tight">{{ __('Carnet hors ligne') }}</h1>
-            <span data-net></span>
-        </header>
-
-        <section class="card flex flex-col gap-2 rounded-xl p-4 text-sm">
-            <p class="text-muted">{{ __('Sans internet, vous pouvez ajouter un crédit, un paiement ou un nouveau client. Tout part dès que la connexion revient. Les autres pages ont besoin d’internet.') }}</p>
-            <div class="flex items-center gap-3">
-                <span class="flex flex-1 flex-col">
-                    <span data-pending class="font-semibold"></span>
-                    <span data-updated class="text-xs text-muted"></span>
-                </span>
-                <button type="button" data-sync-now class="h-10 rounded-lg border border-line px-3 font-semibold disabled:opacity-50">{{ __('Envoyer') }}</button>
+            <div class="flex min-w-0 flex-col">
+                <h1 class="text-2xl leading-tight">{{ __('Nouvelle opération') }}</h1>
+                <span data-name class="truncate text-sm text-muted"></span>
             </div>
-            <p data-login hidden class="font-medium text-late">
-                {{ __('Session expirée.') }} <a href="{{ route('login') }}" class="underline">{{ __('Reconnectez-vous') }}</a> {{ __('pour envoyer : rien n’est perdu.') }}
-            </p>
-            <p data-inactive hidden class="font-medium text-late">{{ __('Abonnement terminé : seuls les paiements sont possibles.') }}</p>
-        </section>
+        </header>
+        <form method="POST" class="flex flex-col gap-4" data-offline="operation" novalidate>
+            @include('transactions._form', ['transaction' => new Transaction(['occurred_at' => now()]), 'baseBalance' => 0])
+            <p data-form-error role="alert" class="text-sm font-medium text-late"></p>
+            <button type="submit" class="h-14 rounded-2xl bg-accent text-base font-bold text-on-accent">{{ __('Enregistrer') }}</button>
+        </form>
+    </template>
 
-        <section data-rejected hidden class="flex flex-col gap-2 rounded-xl border border-late/40 bg-late/10 p-4 text-sm">
-            <h2 class="font-semibold text-late">{{ __('Refusé par le serveur') }}</h2>
-            <ul data-rejected-list></ul>
-            <button type="button" data-clear-rejected class="self-start font-semibold underline">{{ __('J’ai compris') }}</button>
-        </section>
+    <template id="screen-customer-form">
+        <header class="flex items-center gap-3">
+            <a href="{{ route('customers.index') }}" aria-label="{{ __('Annuler') }}" class="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface">
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </a>
+            <h1 class="text-2xl leading-tight">{{ __('Nouveau client') }}</h1>
+        </header>
+        <form method="POST" class="card flex flex-col gap-4 p-5" data-offline="customer" novalidate>
+            @include('customers._form', ['customer' => new Customer])
+            <p data-form-error role="alert" class="text-sm font-medium text-late"></p>
+            <button type="submit" class="h-14 rounded-2xl bg-accent text-base font-bold text-on-accent">{{ __('Enregistrer') }}</button>
+        </form>
+    </template>
 
-        <div class="flex gap-2">
-            <input type="search" data-search placeholder="{{ __('Nom ou téléphone') }}" aria-label="{{ __('Rechercher un client') }}"
-                class="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-4 outline-none focus:border-accent">
-            <button type="button" data-new-btn class="h-12 rounded-xl bg-accent px-4 font-semibold text-on-accent">{{ __('+ Client') }}</button>
-        </div>
-
-        <section class="card overflow-hidden rounded-xl">
-            <div data-list></div>
-            <p data-empty hidden class="px-4 py-8 text-center text-sm text-muted"></p>
-        </section>
-
-        {{-- credit / payment --}}
-        <dialog data-client-dialog class="m-auto w-[min(26rem,calc(100%-2rem))] rounded-2xl border border-line bg-surface p-0 text-ink backdrop:bg-black/60">
-            <form data-op-form class="flex flex-col gap-4 p-5" novalidate>
-                <div class="flex items-start gap-3">
-                    <div class="flex min-w-0 flex-1 flex-col">
-                        <span data-client-name class="truncate text-lg font-bold"></span>
-                        <span data-client-status class="text-sm"></span>
-                    </div>
-                    <button type="button" data-close aria-label="{{ __('Fermer') }}" class="text-2xl leading-none text-muted">×</button>
-                </div>
-                <p class="flex items-baseline justify-between rounded-xl bg-chip px-4 py-3">
-                    <span class="text-sm text-muted">{{ __('Reste à payer') }}</span>
-                    <span data-client-balance class="text-xl font-bold tabular-nums"></span>
-                </p>
-                <label class="flex flex-col gap-1.5 text-sm font-medium">{{ __('Montant (DH)') }}
-                    <input name="amount" inputmode="decimal" dir="ltr" autocomplete="off" class="h-14 rounded-xl border border-line bg-paper px-4 text-2xl font-bold tabular-nums outline-none focus:border-accent">
-                </label>
-                <label class="flex flex-col gap-1.5 text-sm font-medium">{{ __('Note (facultatif)') }}
-                    <input name="note" maxlength="255" class="h-11 rounded-xl border border-line bg-paper px-4 outline-none focus:border-accent">
-                </label>
-                <p data-op-error role="alert" class="text-sm font-medium text-late"></p>
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="submit" name="type" value="credit" data-credit-btn class="h-12 rounded-xl bg-debt font-bold text-paper disabled:opacity-40">{{ __('Crédit') }}</button>
-                    <button type="submit" name="type" value="payment" data-payment-btn class="col-start-2 h-12 rounded-xl bg-pay font-bold text-paper disabled:opacity-40">{{ __('Paiement') }}</button>
-                </div>
-            </form>
-        </dialog>
-
-        {{-- new client --}}
-        <dialog data-new-dialog class="m-auto w-[min(26rem,calc(100%-2rem))] rounded-2xl border border-line bg-surface p-0 text-ink backdrop:bg-black/60">
-            <form data-new-form class="flex flex-col gap-3 p-5" novalidate>
-                <div class="flex items-center justify-between">
-                    <h2 class="text-lg font-bold">{{ __('Nouveau client') }}</h2>
-                    <button type="button" data-close aria-label="{{ __('Fermer') }}" class="text-2xl leading-none text-muted">×</button>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <label class="flex flex-col gap-1.5 text-sm font-medium">{{ __('Prénom') }}
-                        <input name="first_name" maxlength="60" autocomplete="off" class="h-11 rounded-xl border border-line bg-paper px-3 outline-none focus:border-accent">
-                    </label>
-                    <label class="flex flex-col gap-1.5 text-sm font-medium">{{ __('Nom') }}
-                        <input name="last_name" maxlength="60" autocomplete="off" class="h-11 rounded-xl border border-line bg-paper px-3 outline-none focus:border-accent">
-                    </label>
-                </div>
-                <label class="flex flex-col gap-1.5 text-sm font-medium">{{ __('Téléphone') }}
-                    <input name="phone" type="tel" dir="ltr" placeholder="06 12 34 56 78" class="h-11 rounded-xl border border-line bg-paper px-3 outline-none focus:border-accent">
-                </label>
-                <label class="flex flex-col gap-1.5 text-sm font-medium">{{ __('Adresse (facultatif)') }}
-                    <input name="address" maxlength="255" class="h-11 rounded-xl border border-line bg-paper px-3 outline-none focus:border-accent">
-                </label>
-                <p data-new-error role="alert" class="text-sm font-medium text-late"></p>
-                <button type="submit" class="h-12 rounded-xl bg-accent font-bold text-on-accent">{{ __('Enregistrer') }}</button>
-            </form>
-        </dialog>
-    </div>
-</x-layouts.app>
+    <template id="screen-locked">
+        <x-subscription-ended :shop="auth()->user()->shop" />
+    </template>
+</x-app-shell>

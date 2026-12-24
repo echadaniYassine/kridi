@@ -23,7 +23,7 @@ php artisan up
 
 `public/build` is committed, so no `npm` is needed on the server.
 
-What the migrations change: client names are split into first/last name (a one-word name keeps an empty last name, filled on the next edit), cheques/guarantees and credit limits are removed, every existing shop gets `paid_until` = today + 1 month.
+What the migrations change: client names are split into first/last name (a one-word name keeps an empty last name, filled on the next edit), cheques/guarantees and credit limits are removed, every existing shop gets `paid_until` = today + 1 month. A shop past that date is locked completely until you record a payment.
 
 ## 3. Production `.env`
 
@@ -36,6 +36,8 @@ KRIDI_SUPPORT_PHONE=2126XXXXXXXX
 ```
 
 Then `php artisan config:cache`.
+
+After logging in, open `/admin/users`: your own line must show your real IP address. If every account shows the same address, it is the host's proxy: add `TRUSTED_PROXIES=*` to `.env` (only safe if the site is reachable through the host's proxy alone) and run `php artisan config:cache`.
 
 ## 4. Make yourself admin
 

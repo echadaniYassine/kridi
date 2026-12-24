@@ -6,12 +6,14 @@
         <p class="text-sm text-muted">{{ __('Paiement en espèces : enregistrez-le ici, la date de fin avance.') }}</p>
     </header>
 
+    @include('admin._tabs', ['tab' => 'shops'])
+
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
         @foreach ([
             ['label' => __('Magasins'), 'value' => $counts['all'], 'class' => ''],
             ['label' => __('Actifs'), 'value' => $counts['active'], 'class' => 'text-pay'],
             ['label' => __('Finissent sous 7 j'), 'value' => $counts['ending'], 'class' => 'text-debt'],
-            ['label' => __('Terminés'), 'value' => $counts['expired'], 'class' => 'text-late'],
+            ['label' => __('Arrêtés'), 'value' => $counts['expired'], 'class' => 'text-late'],
         ] as $kpi)
             <div class="card flex flex-col gap-1 rounded-xl p-4">
                 <span class="text-xs font-medium text-muted">{{ $kpi['label'] }}</span>
@@ -38,6 +40,9 @@
                         {{ __('créé le :date', ['date' => $shop->created_at->translatedFormat('j M Y')]) }}
                     </span>
                     <span class="text-sm font-medium {{ $left === null ? 'text-pay' : ($left < 0 ? 'text-late' : ($left <= 7 ? 'text-debt' : 'text-pay')) }}">
+                        @if ($shop->suspended_at)
+                            <span class="font-bold text-late">{{ __('Arrêté le :date', ['date' => $shop->suspended_at->translatedFormat('j M Y')]) }}</span> ·
+                        @endif
                         @if ($left === null)
                             {{ __('Sans limite') }}
                         @elseif ($left < 0)
@@ -57,6 +62,12 @@
                             class="h-10 rounded-lg border border-line bg-surface px-2 text-sm text-ink outline-none focus:border-accent">
                     </label>
                     <button type="submit" class="h-10 rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent">{{ __('Enregistrer') }}</button>
+                </form>
+                <form method="POST" action="{{ route('admin.shops.suspension', $shop) }}" @unless ($shop->suspended_at) data-confirm="{{ __('Arrêter ce magasin maintenant ?') }}" @endunless>
+                    @csrf
+                    @method('PATCH')
+                    <input type="hidden" name="suspended" value="{{ $shop->suspended_at ? 0 : 1 }}">
+                    <button type="submit" class="h-10 rounded-lg border border-line px-3 text-sm font-semibold {{ $shop->suspended_at ? 'text-pay' : 'text-late' }}">{{ $shop->suspended_at ? __('Réactiver') : __('Arrêter') }}</button>
                 </form>
             </div>
         @empty

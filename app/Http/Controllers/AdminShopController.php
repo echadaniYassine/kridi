@@ -29,13 +29,23 @@ class AdminShopController extends Controller
             'search' => $search,
             'counts' => [
                 'all' => Shop::count(),
-                'active' => Shop::query()->where(fn ($q) => $q->whereNull('paid_until')->orWhereDate('paid_until', '>=', today()))->count(),
+                'active' => Shop::query()->whereNull('suspended_at')->where(fn ($q) => $q->whereNull('paid_until')->orWhereDate('paid_until', '>=', today()))->count(),
                 'ending' => Shop::query()->whereBetween('paid_until', [today(), today()->addDays(7)])->count(),
-                'expired' => Shop::query()->whereDate('paid_until', '<', today())->count(),
+                'expired' => Shop::query()->where(fn ($q) => $q->whereNotNull('suspended_at')->orWhereDate('paid_until', '<', today()))->count(),
             ],
             'recent' => SubscriptionPayment::query()->with(['recorder'])->latest('id')->limit(10)->get()
                 ->each(fn ($p) => $p->setRelation('shop', Shop::find($p->shop_id))),
         ]);
+    }
+
+    /** Stop a shop now, or let it work again. */
+    public function suspension(Request $request, Shop $shop): RedirectResponse
+    {
+        $stop = $request->validate(['suspended' => ['required', 'boolean']])['suspended'];
+        $shop->forceFill(['suspended_at' => $stop ? now() : null])->save();
+        Log::info($stop ? 'Shop suspended' : 'Shop reactivated', ['shop' => $shop->id, 'by' => $request->user()->id]);
+
+        return back()->with('status', $stop ? __(':shop est arrêté.', ['shop' => $shop->name]) : __(':shop peut de nouveau utiliser Kridi.', ['shop' => $shop->name]));
     }
 
     /** You got paid in cash: record it and move the end date. */

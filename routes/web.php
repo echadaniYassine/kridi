@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminShopController;
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ReceiptController;
@@ -39,6 +40,7 @@ Route::middleware('throttle:30,1')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::view('/offline', 'offline')->name('offline');
+    Route::get('/subscription', fn () => auth()->user()->shop->isActive() ? redirect()->route('dashboard') : view('subscription'))->name('subscription.ended');
     Route::get('/sync/snapshot', [SyncController::class, 'snapshot'])->middleware('throttle:60,1')->name('sync.snapshot');
     Route::post('/sync', [SyncController::class, 'push'])->middleware('throttle:30,1')->name('sync.push');
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
@@ -73,4 +75,9 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', EnsurePlatformAdmin::class])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/shops', [AdminShopController::class, 'index'])->name('shops.index');
     Route::post('/shops/{shop}/payments', [AdminShopController::class, 'recordPayment'])->name('shops.payments.store');
+    Route::patch('/shops/{shop}/suspension', [AdminShopController::class, 'suspension'])->name('shops.suspension');
+    Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+    Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
+    Route::patch('/users/{user}/access', [AdminUserController::class, 'access'])->name('users.access');
+    Route::delete('/users/{user}/sessions', [AdminUserController::class, 'logout'])->name('users.logout');
 });

@@ -58,8 +58,13 @@ Secrets (`APP_KEY`, database password, mail password) live only in `.env` on the
 
 Write to the shop owner who runs this instance. Please don't open a public issue for a security problem.
 
-## Offline notebook (PWA)
+## Offline use (PWA)
 
-- The service worker (`public/sw.js`) caches only the CSS/JS/fonts and the `/offline` page. Other pages are never cached.
-- The client list for offline use is kept in the browser (localStorage) under the logged-in user's id. It is deleted on logout and when another user logs in on the same browser.
-- Offline items are sent to `POST /sync` with the session cookie and the CSRF token (same site, no CORS). Each item has a uuid, so a repeated send is ignored, and the server checks every rule again (shop scope, permissions, blocked client, no advance, subscription).
+- The service worker (`public/sw.js`) caches only the CSS/JS/fonts and the `/offline` page, which is shown at any address when there is no network.
+- The shop's clients, balances and history are kept in the browser (localStorage) under the logged-in user's id, not encrypted. Deleted on logout and when another user logs in on the same browser.
+- Offline items are sent to `POST /sync` with the session cookie and CSRF token. Each has a uuid, and the server checks every rule again.
+- Unpaid shops: the server blocks every page; offline, the phone locks itself from the stored "paid until" date and detects a clock moved back. Someone technical can edit the browser's storage, but nothing they type after the end date is accepted by the server.
+
+## Connection log
+
+- For each user the admin sees IP address, browser and first/last connection, kept 90 days. This is personal data (Moroccan law 09-08): tell the shops.

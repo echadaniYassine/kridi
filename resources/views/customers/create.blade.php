@@ -7,7 +7,7 @@
         <h1 class="text-2xl">{{ __('Nouveau client') }}</h1>
     </header>
 
-    <form method="POST" action="{{ route('customers.store') }}" class="card flex flex-col gap-4 p-5">
+    <form method="POST" action="{{ route('customers.store') }}" class="card flex flex-col gap-4 p-5" data-offline="customer">
         @include('customers._form')
 
         <button type="submit" class="h-12 rounded-2xl bg-accent font-bold text-on-accent transition-opacity hover:opacity-90">

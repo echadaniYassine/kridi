@@ -16,7 +16,8 @@ use Illuminate\Validation\ValidationException;
  * Records one credit or payment with every kridi rule, for the web form and for the
  * offline sync alike:
  * - the person may do it (owner, or cashier with the permission)
- * - a credit needs a running subscription and a client who is not blocked
+ * - the shop's subscription must cover the day of the operation
+ * - a credit needs a client who is not blocked
  * - a payment can never be more than what is owed (no advance)
  * - the same uuid sent twice records it once
  */
@@ -31,15 +32,11 @@ class RecordOperation
         Gate::forUser($user)->authorize('view', $customer);
         Gate::forUser($user)->authorize('create', [Transaction::class, $type]);
 
-        if ($type === TransactionType::Credit) {
-            if (! $customer->shop->isActive()) {
-                throw ValidationException::withMessages([
-                    'amount' => __('Abonnement terminé le :date : vous pouvez encore voir vos clients et encaisser, mais plus ajouter de crédit.', [
-                        'date' => $customer->shop->paid_until->translatedFormat('j M Y'),
-                    ]),
-                ]);
-            }
+        if (! $customer->shop->allows($occurredAt)) {
+            throw ValidationException::withMessages(['amount' => __('Abonnement terminé : contactez le vendeur de Kridi pour le renouveler.')]);
+        }
 
+        if ($type === TransactionType::Credit) {
             // a client who left a month unpaid past the next month's margin can only pay
             if (CreditStatus::forOne($customer->fresh())->blocked) {
                 throw ValidationException::withMessages([

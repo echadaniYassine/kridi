@@ -1,4 +1,4 @@
-@props(['title', 'active' => null, 'wide' => false])
+@props(['title', 'active' => null, 'wide' => false, 'offline' => false])
 
 @php
     $icons = [
@@ -8,7 +8,6 @@
         'team' => 'M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6zM9 12l2 2 4-4',
         'reminders' => 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0',
         'admin' => 'M4 21V8l8-5 8 5v13M9 21v-6h6v6M9 10h.01M15 10h.01',
-        'offline' => 'M4 4h12a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2zM18 8h2v12M8 8h6M8 12h6',
         'settings' => 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1',
     ];
 
@@ -30,7 +29,6 @@
     if (auth()->user()->can('manage-team')) {
         $side['team'] = ['route' => 'team.index', 'label' => __('Équipe')];
     }
-    $side['offline'] = ['route' => 'offline', 'label' => __('Carnet hors ligne')];
     $side['settings'] = ['route' => 'settings.edit', 'label' => __('Réglages')];
     if (auth()->user()->is_admin) {
         $side['admin'] = ['route' => 'admin.shops.index', 'label' => __('Administration')];
@@ -61,9 +59,7 @@
                     class="flex h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors {{ $active === $key ? 'bg-chip font-bold text-ink' : 'font-medium text-muted hover:bg-chip hover:text-ink' }}">
                     <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icons[$key] }}"/></svg>
                     <span class="flex-1">{{ $link['label'] }}</span>
-                    @if ($key === 'offline')
-                        <span data-sync-badge hidden class="rounded-md bg-debt/15 px-1.5 text-xs font-bold text-debt"></span>
-                    @elseif (($badges[$key] ?? 0) > 0)
+                    @if (($badges[$key] ?? 0) > 0)
                         <span class="rounded-md px-1.5 text-xs font-bold {{ $key === 'reminders' ? 'bg-late/15 text-late' : 'bg-debt/15 text-debt' }}">{{ $badges[$key] }}</span>
                     @endif
                 </a>
@@ -92,11 +88,19 @@
 
     <div class="lg:ps-60">
         <div class="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-5 px-5 pt-5 pb-28 lg:px-8 lg:pt-8 lg:pb-12 {{ $wide ? 'lg:max-w-6xl' : 'lg:max-w-2xl' }}">
-            {{-- No internet: shown by offline.js. Unsent items: a count that links to the offline notebook --}}
-            <a href="{{ route('offline') }}" data-offline-bar hidden class="flex items-center gap-2 rounded-xl border border-late/40 bg-late/10 px-4 py-3 text-sm font-medium text-late">
-                <span class="flex-1">{{ __('Pas d’internet. Ouvrez le carnet hors ligne pour noter crédits et paiements.') }}</span>
-                <span aria-hidden="true" class="rtl:rotate-180">→</span>
-            </a>
+            {{-- Filled by offline.js: no internet, items waiting to be sent, items the server refused --}}
+            <p data-offline-bar hidden role="status" data-needs-net="{{ __('Cette action a besoin d’internet.') }}" class="rounded-xl border border-late/40 bg-late/10 px-4 py-3 text-sm font-medium text-late">
+                {{ __('Pas d’internet. Vous pouvez continuer : tout sera envoyé au retour de la connexion.') }}
+            </p>
+            <p data-pending-bar hidden role="status" class="rounded-xl bg-chip px-4 py-2 text-sm font-medium text-debt">
+                <span data-pending-text data-text="{{ __(':count à envoyer') }}"></span>
+                <a data-login-link hidden href="{{ route('login') }}" class="ms-2 underline">{{ __('Reconnectez-vous') }}</a>
+            </p>
+            <div data-rejected hidden class="flex flex-col gap-2 rounded-xl border border-late/40 bg-late/10 p-4 text-sm">
+                <span class="font-semibold text-late">{{ __('Refusé par le serveur') }}</span>
+                <ul data-rejected-list data-credit="{{ __('Crédit') }}" data-payment="{{ __('Paiement') }}" data-dh="{{ __('DH') }}"></ul>
+                <button type="button" data-clear-rejected class="self-start font-semibold underline">{{ __('J’ai compris') }}</button>
+            </div>
 
             @if (session('status'))
                 <p role="status" class="rounded-2xl bg-chip px-4 py-3 text-sm font-medium text-pay">{{ session('status') }}</p>
@@ -104,15 +108,11 @@
 
             {{-- Subscription: a reminder a week before the end, then a clear message --}}
             @php($daysLeft = $shop->daysLeft())
-            @if ($daysLeft !== null && $daysLeft <= 7)
+            @if (! $offline && $daysLeft !== null && $daysLeft >= 0 && $daysLeft <= 7)
                 @php($support = config('kridi.support_phone'))
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-4 py-3 text-sm {{ $daysLeft < 0 ? 'border-late/40 bg-late/10' : 'border-line bg-surface' }}">
-                    <span class="flex-1 font-medium {{ $daysLeft < 0 ? 'text-late' : '' }}">
-                        @if ($daysLeft < 0)
-                            {{ __('Abonnement terminé le :date. Vous pouvez voir vos clients et encaisser, mais plus ajouter de crédit.', ['date' => $shop->paid_until->translatedFormat('j M Y')]) }}
-                        @else
-                            {{ trans_choice('Votre abonnement se termine dans :count jour.|Votre abonnement se termine dans :count jours.', $daysLeft) }}
-                        @endif
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+                    <span class="flex-1 font-medium">
+                        {{ trans_choice('Votre abonnement se termine dans :count jour.|Votre abonnement se termine dans :count jours.', $daysLeft) }}
                     </span>
                     @if ($support)
                         <a href="https://wa.me/{{ $support }}?text={{ rawurlencode(__('Bonjour, je veux renouveler Kridi pour :shop.', ['shop' => $shop->name])) }}" target="_blank" rel="noopener" class="font-semibold text-accent hover:underline">{{ __('Renouveler') }}</a>
@@ -133,7 +133,7 @@
                     class="flex min-h-12 flex-col items-center justify-center gap-1 text-xs {{ $on ? 'font-bold text-accent' : 'font-medium text-muted' }}">
                     <span class="relative">
                         <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icons[$key] }}"/></svg>
-                        @if ($key === 'settings')
+                        @if ($key === 'dashboard')
                             <span data-sync-badge hidden class="absolute -end-2 -top-1 min-w-4 rounded-full bg-debt px-1 text-center text-[10px] leading-4 font-bold text-paper"></span>
                         @endif
                         @if ($key === 'reminders' && $badge > 0)

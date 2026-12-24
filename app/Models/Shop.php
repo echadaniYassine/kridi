@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\BusinessType;
 use App\Enums\Permission;
 use App\Enums\Role;
+use Carbon\CarbonInterface;
 use Database\Factories\ShopFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -24,18 +25,31 @@ class Shop extends Model
         return [
             'business_type' => BusinessType::class,
             'paid_until' => 'date',
+            'suspended_at' => 'datetime',
             'cashier_permissions' => 'array',
         ];
     }
 
-    /** What cashiers of this shop may do (owner's choice, safe defaults otherwise). */
     /** Free trial for a new shop, then paid months (cash, entered by the admin). */
     public const TRIAL_DAYS = 30;
 
-    /** Subscription still running (null = no limit). After it ends the shop can view, export and take payments, not add credit. */
+    /** Subscription running and not stopped by the admin (paid_until null = no limit). Otherwise the whole app is locked. */
     public function isActive(): bool
     {
-        return $this->paid_until === null || $this->paid_until->gte(today());
+        return $this->allows(today()) && $this->suspended_at === null;
+    }
+
+    /**
+     * Was the shop allowed to work on that day? Used for what was typed offline:
+     * items made while the shop was paid are still saved when they arrive later.
+     */
+    public function allows(CarbonInterface $day): bool
+    {
+        if ($this->suspended_at !== null && $day->gt($this->suspended_at)) {
+            return false;
+        }
+
+        return $this->paid_until === null || $day->lt($this->paid_until->copy()->addDay()->startOfDay());
     }
 
     public function daysLeft(): ?int

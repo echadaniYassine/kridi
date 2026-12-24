@@ -10,7 +10,7 @@
         </div>
     </header>
 
-    <form method="POST" action="{{ route('customers.transactions.store', $customer) }}" class="flex flex-col gap-4">
+    <form method="POST" action="{{ route('customers.transactions.store', $customer) }}" class="flex flex-col gap-4" data-offline="operation" data-customer="{{ $customer->id }}" data-customer-url="{{ route('customers.show', $customer) }}">
         @include('transactions._form')
 
         <button type="submit" class="h-14 rounded-2xl bg-accent text-base font-bold text-on-accent transition-opacity hover:opacity-90">

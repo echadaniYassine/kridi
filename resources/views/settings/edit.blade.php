@@ -105,14 +105,7 @@
         @endif
     </section>
 
-    {{-- Offline notebook (phones: the computer sidebar has it too) --}}
-    <a href="{{ route('offline') }}" class="card flex items-center gap-3 rounded-xl px-5 py-4">
-        <span class="flex flex-1 flex-col">
-            <span class="font-semibold">{{ __('Carnet hors ligne') }} <span data-sync-badge hidden class="ms-1 rounded-md bg-debt/15 px-1.5 text-xs font-bold text-debt"></span></span>
-            <span class="text-sm text-muted">{{ __('Notez crédits et paiements sans internet. Pour installer Kridi : menu du navigateur → « Ajouter à l’écran d’accueil ».') }}</span>
-        </span>
-        <span aria-hidden="true" class="text-muted rtl:rotate-180">→</span>
-    </a>
+    <p class="card rounded-xl px-5 py-4 text-sm text-muted">{{ __('Kridi marche sans internet. Pour l’installer : menu du navigateur → « Ajouter à l’écran d’accueil ».') }}</p>
 
     {{-- Theme and logout (also on the dashboard) --}}
     <div class="grid grid-cols-2 gap-3">
